@@ -2285,6 +2285,10 @@ function readlineSyncOneLine() {
         sleepSyncMs(2);
         continue;
       }
+      if (exc && exc.code === "EOF") {
+        // Windows + a pipe on some Node versions (nodejs/node#35997): readSync throws code "EOF" at end of input instead of returning 0. Same meaning as n === 0, so leave the loop.
+        break;
+      }
       throw exc;
     }
     if (n === 0) break; // EOF
@@ -2730,6 +2734,10 @@ function readAllStdin() {
         }
         sleepSyncMs(2);
         continue;
+      }
+      if (exc && exc.code === "EOF") {
+        // Windows + a pipe on some Node versions (nodejs/node#35997): readSync throws code "EOF" at end of input instead of returning 0. Same meaning as n === 0, so leave the loop.
+        break;
       }
       throw exc;
     }
