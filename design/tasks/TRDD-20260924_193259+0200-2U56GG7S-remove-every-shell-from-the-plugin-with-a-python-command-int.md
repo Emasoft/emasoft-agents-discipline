@@ -4,7 +4,7 @@ title: Remove every shell from the plugin with a Python command interpreter and 
 column: dev
 status: tasked
 created: 2026-09-24T19:32:59+0200
-updated: 2026-12-08T12:31:37+0100
+updated: 2026-12-08T13:17:26+0100
 current-owner: main-agent@agents-discipline
 created-by: user
 task-type: refactor
@@ -146,3 +146,4 @@ Round-2 hardening (commit 809f1b4, spec docs_dev/cmdrun-v2-executor-spec.md) cha
 1a8b18a: O_BINARY at the five os.open sites in gates.py; win32 CRT text mode turned CRLF into LF on reads (probe: py 237 chars/0 CRLF vs js 254/17); parse_gates CRLF row cleared in run 48045952520. Write-side effect inferred, not yet observed.
 af9ac65: py driver fixture written with newline empty (gates_helpers row cleared, run 48048524078). Comparison order in python-lib-checks.py is JS oracle FIRST, py port second (lines 491, 1339).
 76054cb: JS dispatch driver used a slash-only replace that is a no-op on win32 and created a DIRECTORY named dispatch.json; now dirname(). Run 48050226583 pending. OPEN: cmdrun.py redirect opens still lack O_BINARY; 4 windows-latest ledger-tests jobs undiagnosed; janitor gate repair denied by classifier.
+UPDATE: run 48050226583 (76054cb) finished red: unit suite green on win32, parity step failed 48 rows py=0 js=null. fd19693/ca02130 added parity diagnostics (first on the wrong branch, second on the generic loop). Run 48055834477 showed the JS twin answers internal_error 'worker exited without a valid answer' (tree_kill taskkill): its worker dies on win32; supervisor spawns worker with stderr ignored. 4f185bd probes the worker directly (run 48057543990 pending). CAUSE STILL UNKNOWN. Probe value is its printed text, not a pass/fail verdict.

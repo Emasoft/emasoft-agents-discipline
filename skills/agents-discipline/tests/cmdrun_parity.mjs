@@ -369,7 +369,7 @@ function checkRow(row, py, js) {
   }
   if (row.statusIn) {
     if (py.status !== js.status) {
-      fail(row, `status diverges: py=${fmt(py.status)} js=${fmt(js.status)}` + (js.status === null || py.status === null ? ` jsAnswer=${fmt(js).slice(0, 300)}` : ""));
+      fail(row, `status diverges: py=${fmt(py.status)} js=${fmt(js.status)}` + (js.status === null || py.status === null ? ` jsAnswer=${fmt(js)}` : ""));
       return;
     }
     if (!row.statusIn.includes(py.status)) {
