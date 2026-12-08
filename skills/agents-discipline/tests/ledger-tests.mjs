@@ -4,7 +4,7 @@
  * Usage: node tests/ledger-tests.mjs
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, symlinkSync, chmodSync, statSync } from "node:fs";
+import { readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, symlinkSync, chmodSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, dirname, join, basename } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -53,6 +53,9 @@ try {
   execFileSync("/bin/bash", ["-c", "true |& cat >/dev/null"], { stdio: "ignore" });
   bashSupportsPipeAmp = true;
 } catch { /* /bin/bash here predates 4.0 and cannot parse `|&` at all */ }
+
+// TRDD-6XRW2V75: ledger-check.mjs runs every acceptance through the literal path /bin/bash, which win32 does not have. Rows marked needsBinBash are skipped only on that platform.
+const noBinBash = process.platform === "win32" && !existsSync("/bin/bash");
 
 const cases = [
   { name: "template (incomplete)", file: "templates/DELEGATION.md", want: 1 },
@@ -397,6 +400,7 @@ const cases = [
     // the pad into an ordinary space and the command exits 0, filing the row under `re-ran`
     // where it prints nothing at all, so every expect line reds.
     name: "U+001C in an acceptance is whitespace to Python and not to node, at all three ALWAYS_TRUE sites",
+    needsBinBash: true,
     file: "tests/fixtures/noop-pad-divergence.md",
     want: 1,
     rerun: true,
@@ -421,6 +425,7 @@ const cases = [
     // ledgers is a check someone eventually deletes". Paths are absolute so the verdict does
     // not depend on where the runner resolved its working directory.
     name: "weak-but-real checks are not no-ops",
+    needsBinBash: true,
     file: "tests/fixtures/weak-but-real-acceptance.md",
     want: 0,
     rerun: true,
@@ -457,6 +462,7 @@ const cases = [
     // must NOT also reject `echo ok && <real verifier>` -- that is a legitimate command,
     // and rejecting it reddens honest ledgers until someone deletes the check.
     name: "echo chained to a real check is not a no-op",
+    needsBinBash: true,
     file: "tests/fixtures/chained-acceptance.md",
     want: 0,
     rerun: true,
@@ -714,6 +720,7 @@ const cases = [
     // not the pre-check above) and is killed mid-run by the child's own `timeout` option,
     // which is what raises Node's ETIMEDOUT / Python's TimeoutExpired this case pins.
     name: "an acceptance that sleeps past a small re-run budget is named 'timed out'",
+    needsBinBash: true,
     file: "tests/fixtures/timeout-budget.md",
     rerun: true,
     artifacts: ["reports/timeout-1.txt"],
@@ -744,6 +751,7 @@ const cases = [
     // measured identical on both runtimes: 16 ms is under a node startup, so row 1 dies on
     // its own timeout and row 2 on the exhausted budget.
     name: "a hex budget JavaScript accepts is accepted by every runtime",
+    needsBinBash: true,
     file: "tests/fixtures/budget-two-rows.md",
     rerun: true,
     artifacts: ["reports/budget-1.txt", "reports/budget-2.txt"],
@@ -761,6 +769,7 @@ const cases = [
     // exactly that. The fix is the name, not another case.)
     // 15 ms is under a node startup, so row 1 dies on its own timeout and row 2 on the budget.
     name: "an octal budget JavaScript accepts is accepted by every runtime",
+    needsBinBash: true,
     file: "tests/fixtures/budget-two-rows.md",
     rerun: true,
     artifacts: ["reports/budget-1.txt", "reports/budget-2.txt"],
@@ -1215,6 +1224,7 @@ const cases = [
     // segfaults or is OOM-killed must not describe itself two ways depending on which
     // implementation ran.
     name: "a signal-killed acceptance renders the same in every runtime",
+    needsBinBash: true,
     file: "tests/fixtures/signal-killed-acceptance.md",
     rerun: true,
     artifacts: ["reports/signal-1.txt"],
@@ -1233,6 +1243,7 @@ const cases = [
     // non-no-op (not in ALWAYS_TRUE, no `&&`/`;`/`||`/lone `&`), so it reaches BACKGROUND_OPERATOR
     // and CHAIN_OPERATORS honestly and passes them -- the row would otherwise be `complete`.
     name: "the ledger changing mid-run VOIDS the verdict and signs no receipt",
+    needsBinBash: true,
     file: "tests/fixtures/mid-run-edit.md",
     rerun: true,
     artifacts: ["reports/mid-run-edit-1.txt"],
@@ -1271,6 +1282,7 @@ const cases = [
     // with `/bin/bash -c`), unlike `|&` which needs bash >= 4 and is never gated behind a probe
     // here on purpose -- an always-run case is worth more than a needsPipeAmp-skipped one.
     name: "the allowed & forms (2>&1, >&2, &>/dev/null) still pass BACKGROUND_OPERATOR",
+    needsBinBash: true,
     file: "tests/fixtures/background-forms-safe.md",
     rerun: true,
     artifacts: ["reports/background-safe-1.txt"],
@@ -1319,6 +1331,7 @@ const cases = [
     // read-only. The pre-write accessSync(W_OK) probe must refuse before writeAtomic ever runs,
     // so the ledger is untouched: same mode, same bytes, no receipt.
     name: "a read-only ledger (0444) gets no receipt and is left byte-for-byte unchanged",
+    needsBinBash: true,
     file: "tests/fixtures/background-forms-safe.md",
     rerun: true,
     chmodBefore: 0o444,
@@ -1337,6 +1350,7 @@ const cases = [
     // can name itself without knowing the mkdtempSync-generated temp path) while the checker
     // still holds the pre-delete bytes in memory for the re-read.
     name: "the ledger disappearing mid-run VOIDS the verdict instead of crashing",
+    needsBinBash: true,
     file: "tests/fixtures/mid-run-delete.md",
     rerun: true,
     artifacts: ["reports/mid-run-delete-1.txt"],
@@ -1352,6 +1366,12 @@ const cases = [
 ];
 
 for (const c of cases) {
+  // TRDD-6XRW2V75: win32 has no /bin/bash, and ledger-check.mjs runs every acceptance through the
+  // literal path "/bin/bash", so a row marked needsBinBash cannot run there. Skip it and print why.
+  if (c.needsBinBash && noBinBash) {
+    report(true, `${c.name} (skipped: no /bin/bash on win32; TRDD-6XRW2V75)`);
+    continue;
+  }
   if (c.needsPipeAmp && !bashSupportsPipeAmp) {
     report(true, `${c.name} (skipped: this machine's /bin/bash cannot run \`|&\`, e.g. Apple's frozen bash 3.2)`);
     continue;
