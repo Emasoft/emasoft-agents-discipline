@@ -705,6 +705,7 @@ const cases = [
     // the clock certainly advanced past the deadline. Nothing sleeps, so the suite stays
     // fast and leaves no process behind.
     name: "an exhausted re-run budget fails the row, never skips it",
+    needsBinBash: true,
     file: "tests/fixtures/budget-two-rows.md",
     rerun: true,
     artifacts: ["reports/budget-1.txt", "reports/budget-2.txt"],
