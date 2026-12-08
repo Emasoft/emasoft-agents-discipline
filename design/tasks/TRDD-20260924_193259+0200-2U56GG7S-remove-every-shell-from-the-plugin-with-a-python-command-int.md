@@ -4,7 +4,7 @@ title: Remove every shell from the plugin with a Python command interpreter and 
 column: dev
 status: tasked
 created: 2026-09-24T19:32:59+0200
-updated: 2026-09-26T23:24:20+0200
+updated: 2026-12-08T12:31:37+0100
 current-owner: main-agent@agents-discipline
 created-by: user
 task-type: refactor
@@ -140,3 +140,9 @@ created-by: user is wrong -- a worker minted this card, not the human; the field
 ## Contract (hardened, step-2 twin MUST implement this)
 
 Round-2 hardening (commit 809f1b4, spec docs_dev/cmdrun-v2-executor-spec.md) changed the contract the JS twin must copy: (1) output_limit cap 0..4_194_304 (4 MiB; worst-case answer 2x4MiBx6B=48MB). (2) CMDRUN_* is a RESERVED namespace: the worker scrubs every CMDRUN_* key from the environment it hands to the child -- the request env, or the inherited environ when the request has none (the original F4 case); a prefix assignment (CMDRUN_X=1 cmd) is the SANCTIONED passthrough -- the Python code deliberately re-adds assigns after the scrub (cmdrun.py:1060-1062, commit 809f1b4 comment) -- and what makes hook inheritance inert is the --test-hooks argv gate, not the scrub. The three CMDRUN_TEST_* hooks fire only under --test-hooks argv. (3) Every answer carries tree_kill ('process_group' | 'job' in the Python runtime; the spec reserves 'taskkill' for the Node/Windows parity path -- each runtime's validator accepts exactly the values its own worker can emit: Python's accepts 'process_group'|'job' (never sees 'taskkill'); the Node runtime's must additionally accept 'taskkill'), including bad_request/refused/spawn-failure. (4) The supervisor validates the worker answer against an exact known-key shape before trusting it; keys: status, timed_out, truncated, tree_kill, refused, bad_request, internal_error, leaked, reason, stdout, stderr, pgid -- a new field must be added to BOTH runtimes in the same commit. (5) Windows: TerminateJobObject return checked, then QueryInformationJobObject accounting confirms ActiveProcesses==0; KNOWN RISK of a spurious leaked:true from the settle race -- the Windows-proof step must add a bounded retry window or measure it. (6) SIGCHLD reset to SIG_DFL at the top of main() (POSIX). Verified after fixes: unit suite 193 PASS / 0 fail.
+
+## Run log 2026-12-08
+
+1a8b18a: O_BINARY at the five os.open sites in gates.py; win32 CRT text mode turned CRLF into LF on reads (probe: py 237 chars/0 CRLF vs js 254/17); parse_gates CRLF row cleared in run 48045952520. Write-side effect inferred, not yet observed.
+af9ac65: py driver fixture written with newline empty (gates_helpers row cleared, run 48048524078). Comparison order in python-lib-checks.py is JS oracle FIRST, py port second (lines 491, 1339).
+76054cb: JS dispatch driver used a slash-only replace that is a no-op on win32 and created a DIRECTORY named dispatch.json; now dirname(). Run 48050226583 pending. OPEN: cmdrun.py redirect opens still lack O_BINARY; 4 windows-latest ledger-tests jobs undiagnosed; janitor gate repair denied by classifier.
