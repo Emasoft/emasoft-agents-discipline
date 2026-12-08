@@ -952,8 +952,13 @@ if (!rerunSkipped) {
     debugWhy = "throw(" + (error && error.message) + ")";
     ledgerChanged = true;
   }
-  if (process.env.LEDGER_CHECK_DEBUG) {
-    console.log("  -> ledger-check debug: reread=" + debugWhy + " complete=" + complete + " rerunSkipped=" + rerunSkipped);
+  if (process.env.LEDGER_CHECK_DEBUG_FILE) {
+    // The suite prints only the row-specific lines it extracts, so a stdout/stderr debug line never
+    // reaches the CI log. Append to a file the workflow prints after the suite (TRDD-6XRW2V75).
+    try {
+      fs.appendFileSync(process.env.LEDGER_CHECK_DEBUG_FILE,
+        "ledger-check debug: path=" + path + " reread=" + debugWhy + " complete=" + complete + " rerunSkipped=" + rerunSkipped + "\n");
+    } catch { /* debug aid only */ }
   }
 }
 

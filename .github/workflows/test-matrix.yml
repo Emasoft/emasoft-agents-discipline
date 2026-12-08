@@ -55,9 +55,17 @@ jobs:
           # by the setup-python step above rather than left to the runner image's
           # preinstalled aliases (the same convention the test:port step below uses).
           PYTHON: ${{ runner.os == 'Windows' && 'python' || 'python3' }}
-          # Windows only: print the error the ledger checker swallows into VOID (TRDD-6XRW2V75).
-          LEDGER_CHECK_DEBUG: ${{ runner.os == 'Windows' && '1' || '' }}
+          # Windows only (TRDD-6XRW2V75): the ledger checker appends which branch ends its re-read to
+          # this file; the step below prints it, because the suite shows only the lines it extracts.
+          LEDGER_CHECK_DEBUG_FILE: ${{ runner.os == 'Windows' && format('{0}/ledger-debug.log', runner.temp) || '' }}
         run: npm test
+      - name: Print the ledger checker debug file (Windows)
+        if: always() && runner.os == 'Windows'
+        continue-on-error: true
+        shell: bash
+        run: |
+          f="${{ runner.temp }}/ledger-debug.log"
+          if [ -f "$f" ]; then sort "$f" | uniq -c; else echo "no debug file written"; fi
 
       # EVERY tests/*-diff.sh suite is the PORT'S PRIMARY FIDELITY INSTRUMENT -- each runs the
       # .mjs oracle and the .py port on the same input and compares exit code, stdout and
