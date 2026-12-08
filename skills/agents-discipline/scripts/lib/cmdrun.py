@@ -45,6 +45,10 @@ from dataclasses import dataclass, field
 from typing import AbstractSet, Optional, Union
 
 IS_WINDOWS = sys.platform == "win32"
+# O_BINARY: the win32 CRT opens os.open() descriptors in TEXT mode and turns \n into \r\n on write.
+# The JS twin writes raw bytes, so redirect targets must be opened binary here (CI run 48063706531:
+# "echo hi > out.txt; cat out.txt" gave py "hi\r\n" vs js "hi\n"). 0 off win32, so POSIX is unchanged.
+_O_BINARY = getattr(os, "O_BINARY", 0)
 # F4: the CMDRUN_TEST_* env hooks below (worker-crash injection, pre-spawn delay, cleanup-budget
 # override) must be inert for every real caller -- gated on an argv flag ONLY tests pass, never on
 # the env alone (a nested cmdrun invoked from inside a test run would otherwise inherit the outer
@@ -940,18 +944,18 @@ def _open_redir_target(redir, ctx, local_fds):
         return os.dup(local_fds[dev_fd])
     abspath = path if os.path.isabs(path) else os.path.join(ctx.cwd_box.value, path)
     if redir.kind == ">":
-        return os.open(abspath, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
+        return os.open(abspath, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | _O_BINARY, 0o644)
     if redir.kind == ">>":
-        return os.open(abspath, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
+        return os.open(abspath, os.O_WRONLY | os.O_CREAT | os.O_APPEND | _O_BINARY, 0o644)
     if redir.kind == "<":
         # P7: a FIFO with no writer blocks `os.open` indefinitely -- open O_NONBLOCK (returns in
         # under a millisecond instead of hanging) then clear the flag so reads behave normally.
         nonblock = getattr(os, "O_NONBLOCK", 0)
         if nonblock and not IS_WINDOWS:
-            fd = os.open(abspath, os.O_RDONLY | nonblock)
+            fd = os.open(abspath, os.O_RDONLY | nonblock | _O_BINARY)
             os.set_blocking(fd, True)
             return fd
-        return os.open(abspath, os.O_RDONLY)
+        return os.open(abspath, os.O_RDONLY | _O_BINARY)
     raise ValueError(redir.kind)
 
 
