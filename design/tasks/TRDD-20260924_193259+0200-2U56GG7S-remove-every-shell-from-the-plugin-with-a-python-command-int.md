@@ -28,7 +28,7 @@ cmdrun.py, tests/cmdrun_tests.py and tests/cmdrun_stress.py are all v2 now: pyri
 P1/P2/P6/P7), 3-seed stress run green at --cases 300.
 DONE: coordinator ran the full stress run after the hardening round landed -- unit suite
 193 PASS / 0 fail, stress 6702 checks all green (3 seeds x 733 cases), commit daa61ca.
-NEXT ACTION (UPDATED 2026-12-08: the cmdrun-proof job is GREEN on windows, macos and ubuntu at db6a4ac; live state is in the Run log 2026-12-08 section at the end of this card; the rest of this line is the 2026-09-25 state): Windows proof BEFORE step 3 -- it MUST address the W3 settle-race requirement in '## Contract' item (5) below (bounded retry window for the TerminateJobObject/ActiveProcesses query, or measure the race first). Then step 2 (JS twin) implements '## Contract' below. Steps 2 through 8 are not started.
+NEXT ACTION (UPDATED 2026-12-08: the cmdrun-proof job was green at db6a4ac only under CRLF normalization, went red at 43eb072 (py==js stdout check), and is green again at aa3e9bd (windows 92 PASS / 0 FAIL / 1 SKIP, run 48067484643); the older ledger-tests suite is red on windows node 16/20/22/24 (see TRDD-6XRW2V75); live state is in the Run log 2026-12-08 section at the end of this card; the rest of this line is the 2026-09-25 state): Windows proof BEFORE step 3 -- it MUST address the W3 settle-race requirement in '## Contract' item (5) below (bounded retry window for the TerminateJobObject/ActiveProcesses query, or measure the race first). Then step 2 (JS twin) implements '## Contract' below. Steps 2 through 8 are not started.
 
 
 ---
