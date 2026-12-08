@@ -4,7 +4,7 @@ title: Remove every shell from the plugin with a Python command interpreter and 
 column: dev
 status: tasked
 created: 2026-09-24T19:32:59+0200
-updated: 2026-12-08T14:20:53+0100
+updated: 2026-12-08T14:41:51+0100
 current-owner: main-agent@agents-discipline
 created-by: user
 task-type: refactor
@@ -151,3 +151,4 @@ RESOLVED 2026-12-08 (supersedes the pending/unknown lines above): run 4805754399
 db6a4ac: the 8 remaining rows were the child's python print writing CRLF on win32 against LF row literals; the literal stdout checks now normalize CRLF on win32 only. Run 48061548176 (db6a4ac): cmdrun unit suite / windows-latest GREEN, ubuntu and macos cmdrun GREEN. NOT confirmed by a read: that the py-vs-js stdout comparison covers stdout bytes (the generic loop compares status, timed_out, truncated).
 STILL OPEN after db6a4ac: four windows-latest / node 16,20,22,24 jobs fail 20 rows each in the older ledger-tests suite (U+001C, kill -9, 0444, verdict VOID mid-run, BACKGROUND_OPERATOR rows) -- not cmdrun; a separate derived TRDD is needed. cmdrun.py redirect opens lack O_BINARY. cmdrun_parity.mjs second diverge site (line 394) unread. 4f185bd probe uses report(True) and can never fail. 8298647 was committed with core.hooksPath overridden to .git/hooks (repo path is git-hooks): its pre-commit gate may not have run. Janitor gate repair + .gitignore credential patterns blocked by the classifier.
 UPDATE 13:20Z: 43eb072 added py==js stdout check; run 48063706531 cmdrun windows cell 90 PASS / 2 FAIL (redir > and >>: py CRLF vs js LF). The earlier GREEN at db6a4ac held only under CRLF normalization. aa3e9bd (cmdrun.py _O_BINARY on four redirect opens, py oracle changed to match JS twin raw bytes) -> run 48067484643: cmdrun unit suite windows-latest SUCCESS. Read-side '<' opens also got O_BINARY (not exercised by a failing row). Other runs in that run: windows node 16/20/22/24 ledger-tests red (own TRDD pending), macos node 16 one timing row red (regex worker startup budget, likely flaky).
+CORRECTION to the 13:20Z entry on macOS node 16: read from the run 48067484643 log. Row 'regex: worker startup is outside the match budget and concurrency is capped' failed because the first gate (GATES:G1, a simple regex) reported 'EXPECT regex exceeded 250ms; exit=0', i.e. the 250ms regex time budget was hit on a cold worker start; G2..G4 passed in the same job. That is a timing-budget miss on the first regex of the batch, not a gates.py byte-handling error. It has NOT been reproduced or rerun: macOS node 16 passed in run 48071226905 (6e67320), which is one more observation of intermittency, still not a root cause. Replaces 'likely flaky'.
