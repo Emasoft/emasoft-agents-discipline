@@ -42,6 +42,12 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
+      # Windows only, TRDD-6XRW2V75: observe what readStableRegularFile does on a plain file, before the
+      # suite runs. continue-on-error so a probe failure is evidence in the log, not a masked suite result.
+      - name: Probe readStableRegularFile on a plain file (Windows)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        run: node skills/agents-discipline/tests/win-stable-read-probe.mjs
       - name: Run zero-dependency test suite
         env:
           # PYTHON names the interpreter for the Python suites inside `npm test`
