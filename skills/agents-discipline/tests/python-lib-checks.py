@@ -1106,6 +1106,18 @@ fs.rmSync(dir, { recursive: true, force: true });
 report(_js_warn_probe.returncode == 0, "probe(js): dispatch warn-scope missing state file",
        ((_js_warn_probe.stdout or "") + (_js_warn_probe.stderr or "")).strip()[-400:])
 
+# --- win32 JS-twin worker probe: why does the supervisor answer 'worker exited without a valid answer'? ---
+# Run 48055834477 (ca02130): the parity suite's JS twin answered internal_error on 48 rows on
+# windows-latest. The supervisor spawns its worker with stderr "ignore", so the crash text is
+# lost. This runs the worker (`cmdrun.mjs --exec`) directly and prints rc/stdout/stderr whole.
+_js_worker_req = json.dumps({"command": "echo hi", "cwd": os.getcwd(), "mode": "gate",
+                             "timeout_ms": 8000, "output_limit": 1000000}) + "\n"
+_js_worker_probe = subprocess.run(
+    ["node", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "lib", "cmdrun.mjs"), "--exec"],
+    input=_js_worker_req, capture_output=True, text=True, encoding="utf-8", timeout=60)
+report(True, "probe(js): worker --exec direct",
+       f"rc={_js_worker_probe.returncode} stdout={_js_worker_probe.stdout!r} stderr={_js_worker_probe.stderr!r}")
+
 # --- short write: gates.write_all -----------------------------------------------------------
 # No oracle row is possible: Node's writeFileSync(fd, ...) loops internally, so there is nothing
 # to compare against -- the port had to GROW the loop. Verified against its own control instead,
