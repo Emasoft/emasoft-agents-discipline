@@ -939,14 +939,21 @@ if (prior && prior[2] !== digest) {
 // run still prints VOID, signs nothing, and exits 1.
 let ledgerChanged = false;
 if (!rerunSkipped) {
+  let debugWhy = "same";
   try {
-    ledgerChanged = readStableRegularFile(path, { label: "ledger" }) !== text;
+    const reread = readStableRegularFile(path, { label: "ledger" });
+    ledgerChanged = reread !== text;
+    if (ledgerChanged) debugWhy = "mismatch(start " + text.length + " chars, reread " + reread.length + ")";
   } catch (error) {
-    // WHY: any throw here becomes VOID, which hides WHICH check threw. On windows-latest the
-    // ledger-tests rows go VOID with no visible cause (TRDD-6XRW2V75); CI sets this env there
-    // only, so the swallowed message reaches the log without changing any normal output.
-    if (process.env.LEDGER_CHECK_DEBUG) console.error("ledger-check debug: " + (error && error.message));
+    // WHY: any throw here becomes VOID, which hides WHICH branch fired. On windows-latest the
+    // ledger-tests rows exit 1 with no visible cause (TRDD-6XRW2V75). CI sets the env on Windows
+    // only. The line goes to STDOUT in the "  -> " shape the suite already prints, because the
+    // suite surfaces only some lines and drops stderr on a zero exit.
+    debugWhy = "throw(" + (error && error.message) + ")";
     ledgerChanged = true;
+  }
+  if (process.env.LEDGER_CHECK_DEBUG) {
+    console.log("  -> ledger-check debug: reread=" + debugWhy + " complete=" + complete + " rerunSkipped=" + rerunSkipped);
   }
 }
 
