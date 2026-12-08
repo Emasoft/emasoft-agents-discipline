@@ -4,7 +4,7 @@ title: Remove every shell from the plugin with a Python command interpreter and 
 column: dev
 status: tasked
 created: 2026-09-24T19:32:59+0200
-updated: 2026-12-08T13:17:26+0100
+updated: 2026-12-08T13:44:45+0100
 current-owner: main-agent@agents-discipline
 created-by: user
 task-type: refactor
@@ -28,7 +28,7 @@ cmdrun.py, tests/cmdrun_tests.py and tests/cmdrun_stress.py are all v2 now: pyri
 P1/P2/P6/P7), 3-seed stress run green at --cases 300.
 DONE: coordinator ran the full stress run after the hardening round landed -- unit suite
 193 PASS / 0 fail, stress 6702 checks all green (3 seeds x 733 cases), commit daa61ca.
-NEXT ACTION: Windows proof (needs user OK to push a branch) BEFORE step 3 -- it MUST address the W3 settle-race requirement in '## Contract' item (5) below (bounded retry window for the TerminateJobObject/ActiveProcesses query, or measure the race first). Then step 2 (JS twin) implements '## Contract' below. Steps 2 through 8 are not started.
+NEXT ACTION (UPDATED 2026-12-08: the cmdrun-proof job is GREEN on windows, macos and ubuntu at db6a4ac; live state is in the Run log 2026-12-08 section at the end of this card; the rest of this line is the 2026-09-25 state): Windows proof BEFORE step 3 -- it MUST address the W3 settle-race requirement in '## Contract' item (5) below (bounded retry window for the TerminateJobObject/ActiveProcesses query, or measure the race first). Then step 2 (JS twin) implements '## Contract' below. Steps 2 through 8 are not started.
 
 
 ---
@@ -147,3 +147,6 @@ Round-2 hardening (commit 809f1b4, spec docs_dev/cmdrun-v2-executor-spec.md) cha
 af9ac65: py driver fixture written with newline empty (gates_helpers row cleared, run 48048524078). Comparison order in python-lib-checks.py is JS oracle FIRST, py port second (lines 491, 1339).
 76054cb: JS dispatch driver used a slash-only replace that is a no-op on win32 and created a DIRECTORY named dispatch.json; now dirname(). Run 48050226583 pending. OPEN: cmdrun.py redirect opens still lack O_BINARY; 4 windows-latest ledger-tests jobs undiagnosed; janitor gate repair denied by classifier.
 UPDATE: run 48050226583 (76054cb) finished red: unit suite green on win32, parity step failed 48 rows py=0 js=null. fd19693/ca02130 added parity diagnostics (first on the wrong branch, second on the generic loop). Run 48055834477 showed the JS twin answers internal_error 'worker exited without a valid answer' (tree_kill taskkill): its worker dies on win32; supervisor spawns worker with stderr ignored. 4f185bd probes the worker directly (run 48057543990 pending). CAUSE STILL UNKNOWN. Probe value is its printed text, not a pass/fail verdict.
+RESOLVED 2026-12-08 (supersedes the pending/unknown lines above): run 48057543990 (4f185bd) worker probe printed ENOENT opening <skills/agents-discipline>/NUL: DEVNULL was the bare name NUL on win32 and fs.openSync resolved it against the cwd. 8f47d26 uses the explicit device path (backslash-backslash-dot-backslash NUL). The mechanism for why os.devnull did not already give that path is UNEXPLAINED; the effect is observed (cmdrun win cell 49 -> 8 failures in run 48059750941).
+db6a4ac: the 8 remaining rows were the child's python print writing CRLF on win32 against LF row literals; the literal stdout checks now normalize CRLF on win32 only. Run 48061548176 (db6a4ac): cmdrun unit suite / windows-latest GREEN, ubuntu and macos cmdrun GREEN. NOT confirmed by a read: that the py-vs-js stdout comparison covers stdout bytes (the generic loop compares status, timed_out, truncated).
+STILL OPEN after db6a4ac: four windows-latest / node 16,20,22,24 jobs fail 20 rows each in the older ledger-tests suite (U+001C, kill -9, 0444, verdict VOID mid-run, BACKGROUND_OPERATOR rows) -- not cmdrun; a separate derived TRDD is needed. cmdrun.py redirect opens lack O_BINARY. cmdrun_parity.mjs second diverge site (line 394) unread. 4f185bd probe uses report(True) and can never fail. 8298647 was committed with core.hooksPath overridden to .git/hooks (repo path is git-hooks): its pre-commit gate may not have run. Janitor gate repair + .gitignore credential patterns blocked by the classifier.
