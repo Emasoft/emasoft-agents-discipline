@@ -76,7 +76,7 @@ await attempt("default clock", async () => {
 });
 // 2d. The logWarning branch: a committed transition whose audit append FAILS. Nothing else
 // reaches it, so neither the warning text nor safeDiagnostic on that path was exercised.
-mkdirSync(dispatchStatePath(root, "warn").replace("/dispatch.json", ""), { recursive: true });
+mkdirSync(dirname(dispatchStatePath(root, "warn")), { recursive: true });  // dirname, NOT .replace("/dispatch.json", ""): on win32 the separator is \ so the replace was a no-op and this created a DIRECTORY named dispatch.json (run 48048524078)
 symlinkSync("/nonexistent-target", dispatchStatePath(root, "warn").replace("dispatch.json", "status.log"));
 // The full REDACTED TEXT, not a boolean and not an errno. A review predicted this would fail
 // with ELOOP and that the two runtimes would render that differently, so the row should record
