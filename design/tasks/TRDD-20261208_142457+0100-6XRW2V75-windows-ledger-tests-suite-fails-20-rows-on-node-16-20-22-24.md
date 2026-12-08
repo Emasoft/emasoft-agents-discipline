@@ -4,7 +4,7 @@ title: Windows ledger-tests suite fails 20 rows on node 16 20 22 24
 column: backburner
 status: tasked
 created: 2026-12-08T14:24:57+0100
-updated: 2026-12-08T14:26:53+0100
+updated: 2026-12-08T14:39:19+0100
 current-owner: main-agent@agents-discipline
 created-by: main-agent@agents-discipline
 task-type: bugfix
@@ -29,3 +29,4 @@ Derived from TRDD-2U56GG7S. Run 48067484643 (head aa3e9bd), jobs windows-latest 
 ## Findings 2026-12-08
 
 Read: ledger-check.mjs:941-948 turns ANY throw from readStableRegularFile (lib/gates.mjs:122) into ledgerChanged=true, i.e. verdict VOID; so the VOID rows only say 'it threw', not why. The throw sources on win32 are the sameSnapshot/sameFileIdentity/ino comparisons and assertRegularSingleLink (single-link check). Cause NOT yet observed: next step is a probe that prints the caught error message on windows-latest. The other row groups (U+001C exit 127, kill -9 exit 1, budget rows, 0444) are separate symptoms; do not assume one cause.
+Probe round (6e67320, run 48071226905, windows jobs red as before): zero 'ledger-check debug:' lines in the full run log. Not conclusive either way: ledger-tests.mjs spawns the checker with execFileSync (lines 1419, 1461); on a zero exit stderr is dropped, on a non-zero exit it is appended to the row output (1423, 1465) but rows print only selected lines. So either the catch is not reached (VOID came from a content mismatch, readStableRegularFile(...) !== text) or the stderr is not surfaced. The earlier wording 'VOID only says it threw' was too strong: VOID also fires on a content mismatch. Next probe must print which branch fired to stdout, and cover the non-VOID groups (U+001C exit 127, kill -9, budgets, 0444, weak-but-real and echo-chained exit 1 with all passed). The 6e67320 probe line is temporary: remove it when the cause is known.
