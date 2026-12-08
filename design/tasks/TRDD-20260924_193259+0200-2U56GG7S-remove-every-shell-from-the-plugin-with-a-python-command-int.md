@@ -4,7 +4,7 @@ title: Remove every shell from the plugin with a Python command interpreter and 
 column: dev
 status: tasked
 created: 2026-09-24T19:32:59+0200
-updated: 2026-12-08T15:13:09+0100
+updated: 2026-12-08T22:19:32+0100
 current-owner: main-agent@agents-discipline
 created-by: user
 task-type: refactor
@@ -153,3 +153,4 @@ STILL OPEN after db6a4ac: four windows-latest / node 16,20,22,24 jobs fail 20 ro
 UPDATE 13:20Z: 43eb072 added py==js stdout check; run 48063706531 cmdrun windows cell 90 PASS / 2 FAIL (redir > and >>: py CRLF vs js LF). The earlier GREEN at db6a4ac held only under CRLF normalization. aa3e9bd (cmdrun.py _O_BINARY on four redirect opens, py oracle changed to match JS twin raw bytes) -> run 48067484643: cmdrun unit suite windows-latest SUCCESS. Read-side '<' opens also got O_BINARY (not exercised by a failing row). Other runs in that run: windows node 16/20/22/24 ledger-tests red (own TRDD pending), macos node 16 one timing row red (regex worker startup budget, likely flaky).
 CORRECTION to the 13:20Z entry on macOS node 16: read from the run 48067484643 log. Row 'regex: worker startup is outside the match budget and concurrency is capped' failed because the first gate (GATES:G1, a simple regex) reported 'EXPECT regex exceeded 250ms; exit=0', i.e. the 250ms regex time budget was hit on a cold worker start; G2..G4 passed in the same job. That is a timing-budget miss on the first regex of the batch, not a gates.py byte-handling error. It has NOT been reproduced or rerun: macOS node 16 passed in run 48071226905 (6e67320), which is one more observation of intermittency, still not a root cause. Replaces 'likely flaky'.
 Run 48073823957 (6c468fc): cmdrun unit suite on macos-latest ended 99 PASS / 1 FAIL. Failing row 'limit: 200KB request (bloated env) survives': the py oracle crashed with 'expected exactly one JSON line, got 0: stdout="" stderr=""' while the JS twin answered status 0 with the expected stdout. That row passed on macOS in earlier runs (48067484643: macOS cmdrun success). Cause NOT read or reproduced; ubuntu and windows cmdrun cells passed in the same run. Intermittent so far, not diagnosed. Same run: the windows probe step failed on a wrong path (fixed in 1628918), so the probe result is still pending.
+Step 3 sizing: see TRDD-6XRW2V75 line 36 (cmdrun has a JSON-on-stdin CLI seam with a ledger mode that sends all stdio to /dev/null; adoption in ledger-check is a thin spawn-and-parse wrapper per runtime plus refusal pinning and the [!..] decision; not started).
