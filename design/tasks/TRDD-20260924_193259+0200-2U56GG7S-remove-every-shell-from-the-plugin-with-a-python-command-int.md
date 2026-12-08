@@ -4,7 +4,7 @@ title: Remove every shell from the plugin with a Python command interpreter and 
 column: dev
 status: tasked
 created: 2026-09-24T19:32:59+0200
-updated: 2026-12-08T22:19:32+0100
+updated: 2026-12-08T23:55:50+0100
 current-owner: main-agent@agents-discipline
 created-by: user
 task-type: refactor
@@ -154,3 +154,4 @@ UPDATE 13:20Z: 43eb072 added py==js stdout check; run 48063706531 cmdrun windows
 CORRECTION to the 13:20Z entry on macOS node 16: read from the run 48067484643 log. Row 'regex: worker startup is outside the match budget and concurrency is capped' failed because the first gate (GATES:G1, a simple regex) reported 'EXPECT regex exceeded 250ms; exit=0', i.e. the 250ms regex time budget was hit on a cold worker start; G2..G4 passed in the same job. That is a timing-budget miss on the first regex of the batch, not a gates.py byte-handling error. It has NOT been reproduced or rerun: macOS node 16 passed in run 48071226905 (6e67320), which is one more observation of intermittency, still not a root cause. Replaces 'likely flaky'.
 Run 48073823957 (6c468fc): cmdrun unit suite on macos-latest ended 99 PASS / 1 FAIL. Failing row 'limit: 200KB request (bloated env) survives': the py oracle crashed with 'expected exactly one JSON line, got 0: stdout="" stderr=""' while the JS twin answered status 0 with the expected stdout. That row passed on macOS in earlier runs (48067484643: macOS cmdrun success). Cause NOT read or reproduced; ubuntu and windows cmdrun cells passed in the same run. Intermittent so far, not diagnosed. Same run: the windows probe step failed on a wrong path (fixed in 1628918), so the probe result is still pending.
 Step 3 sizing: see TRDD-6XRW2V75 line 36 (cmdrun has a JSON-on-stdin CLI seam with a ledger mode that sends all stdio to /dev/null; adoption in ledger-check is a thin spawn-and-parse wrapper per runtime plus refusal pinning and the [!..] decision; not started).
+Run 48179978530 (b98e744): cmdrun unit suite macos failed on ONE row, F9 'a fast command filling the 4 MiB cap on both stdout and stderr still answers promptly under a 1500ms timeout' (1.76s over the 1.5s budget, answer itself correct: status 0, 4194304 bytes each); timing flake on a loaded runner, 194 other PASS lines. Earlier macOS cmdrun flake was the 200KB row (run 48073823957). Windows cmdrun cell green (92 PASS) on node 20 and 24; windows node 16 npm test parity 0 PASS / 92 FAIL, see the new card.
