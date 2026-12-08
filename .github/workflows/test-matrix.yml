@@ -49,6 +49,8 @@ jobs:
           # by the setup-python step above rather than left to the runner image's
           # preinstalled aliases (the same convention the test:port step below uses).
           PYTHON: ${{ runner.os == 'Windows' && 'python' || 'python3' }}
+          # Windows only: print the error the ledger checker swallows into VOID (TRDD-6XRW2V75).
+          LEDGER_CHECK_DEBUG: ${{ runner.os == 'Windows' && '1' || '' }}
         run: npm test
 
       # EVERY tests/*-diff.sh suite is the PORT'S PRIMARY FIDELITY INSTRUMENT -- each runs the

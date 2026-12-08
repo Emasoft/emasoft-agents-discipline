@@ -941,7 +941,11 @@ let ledgerChanged = false;
 if (!rerunSkipped) {
   try {
     ledgerChanged = readStableRegularFile(path, { label: "ledger" }) !== text;
-  } catch {
+  } catch (error) {
+    // WHY: any throw here becomes VOID, which hides WHICH check threw. On windows-latest the
+    // ledger-tests rows go VOID with no visible cause (TRDD-6XRW2V75); CI sets this env there
+    // only, so the swallowed message reaches the log without changing any normal output.
+    if (process.env.LEDGER_CHECK_DEBUG) console.error("ledger-check debug: " + (error && error.message));
     ledgerChanged = true;
   }
 }
