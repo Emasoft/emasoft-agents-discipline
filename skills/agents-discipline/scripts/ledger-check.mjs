@@ -959,7 +959,8 @@ if (!rerunSkipped) {
       fs.appendFileSync(process.env.LEDGER_CHECK_DEBUG_FILE,
         "ledger-check debug: path=" + path + " reread=" + debugWhy + " complete=" + complete + " rerunSkipped=" + rerunSkipped +
         " unverifiedRows=" + rows.filter((r) => r.status !== "verified").length + " evidenceOk=" + evidenceOk + " artifactsOk=" + artifactsOk +
-        " reproFailed=" + reproFailed.length + " unbacked=" + unbacked.length + " malformed=" + malformed.length + "\n");
+        " reproFailed=" + reproFailed.length + " unbacked=" + unbacked.length + " malformed=" + malformed.length +
+        " reproDetail=" + JSON.stringify(reproFailed.map((x) => String(x.cmd).slice(0, 60) + " => " + String(x.code).slice(0, 70))) + "\n");
     } catch { /* debug aid only */ }
   }
 }
