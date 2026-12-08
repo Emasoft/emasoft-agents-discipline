@@ -395,8 +395,15 @@ function checkRow(row, py, js) {
       return;
     }
   }
+  // Any row that asserts a stdout literal must also have the twins agree on the stdout BYTES.
+  // The generic loop above compares only status/timed_out/truncated, so without this a row
+  // could pass its literal check on the py side while the JS twin emitted something else.
+  if ((row.wantStdout !== undefined || row.wantStdoutEnds !== undefined) && py.stdout !== js.stdout) {
+    fail(row, `stdout diverges: py=${fmt(py.stdout)} js=${fmt(js.stdout)}`);
+    return;
+  }
   // win32: the CHILD (python's print) writes \r\n through the CRT text-mode stdout, and both
-  // twins relay it byte-exact (the py==js comparison above passed). The row literals are \n,
+  // twins relay it byte-exact (asserted just above). The row literals are \n,
   // so normalize CRLF for these two literal checks only -- on win32, never elsewhere.
   const pyOut = WIN ? (py.stdout || "").replace(/\r\n/g, "\n") : py.stdout;
   if (row.wantStdout !== undefined && pyOut !== row.wantStdout) {
