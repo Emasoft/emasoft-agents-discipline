@@ -1047,6 +1047,11 @@ def js_resolve(*parts):
     body is normalized WITHOUT its root and a single `/` is prepended, so any number of
     leading slashes reduces to one. That is node's own construction.
     """
+    if os.name == "nt":
+        # win32: node's path.resolve is drive-letter and UNC aware; the POSIX emulation below treats
+        # only a leading "/" as absolute, so C:\\dir was prefixed with the cwd and doubled (TRDD-UZ4XE35Q).
+        # ntpath join resets at an absolute segment, which is node's right-to-left rule on win32.
+        return os.path.abspath(os.path.join(os.getcwd(), *[os.fspath(p) for p in parts]))
     resolved = ""
     absolute = False
     index = len(parts) - 1
