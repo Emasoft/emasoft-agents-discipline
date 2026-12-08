@@ -395,11 +395,15 @@ function checkRow(row, py, js) {
       return;
     }
   }
-  if (row.wantStdout !== undefined && py.stdout !== row.wantStdout) {
+  // win32: the CHILD (python's print) writes \r\n through the CRT text-mode stdout, and both
+  // twins relay it byte-exact (the py==js comparison above passed). The row literals are \n,
+  // so normalize CRLF for these two literal checks only -- on win32, never elsewhere.
+  const pyOut = WIN ? (py.stdout || "").replace(/\r\n/g, "\n") : py.stdout;
+  if (row.wantStdout !== undefined && pyOut !== row.wantStdout) {
     fail(row, `stdout=${fmt(py.stdout)} expected ${fmt(row.wantStdout)}`);
     return;
   }
-  if (row.wantStdoutEnds !== undefined && !(py.stdout || "").endsWith(row.wantStdoutEnds)) {
+  if (row.wantStdoutEnds !== undefined && !(pyOut || "").endsWith(row.wantStdoutEnds)) {
     fail(row, `stdout=${fmt(py.stdout)} expected to end with ${fmt(row.wantStdoutEnds)}`);
     return;
   }
