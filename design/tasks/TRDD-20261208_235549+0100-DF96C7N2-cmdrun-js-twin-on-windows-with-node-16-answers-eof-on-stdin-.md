@@ -1,10 +1,10 @@
 ---
 trdd-id: DF96C7N2
 title: cmdrun JS twin on Windows with node 16 answers EOF on stdin in all 92 parity rows
-column: backburner
+column: dev
 status: tasked
 created: 2026-12-08T23:55:49+0100
-updated: 2026-12-09T00:42:02+0100
+updated: 2026-12-09T00:46:19+0100
 current-owner: main-agent@agents-discipline
 created-by: main-agent@agents-discipline
 task-type: bugfix
@@ -24,7 +24,9 @@ Found 2026-12-08 in CI run 48179978530 (b98e744), job windows-latest / node 16 (
 ## Approval log
 
 - 2026-12-08T23:55:49+0100 — MANDATE issued by main-agent@agents-discipline (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-12-09T00:46:19+0100 — column → dev. fix being applied by a worker after the node 16 Windows failure reproduced on rerun
 
 ## Findings 2026-12-09
 
 Code reading (nothing run): the JS answer on node 16 Windows is 'invalid request: EOF: end of file, read', which is libuv's UV_EOF text from a read call. scripts/lib/cmdrun.mjs has two synchronous stdin loops, readAllStdin (lines 2707-2747) and readlineSyncOneLine (lines 2266-2304). Each calls fs.readSync(0, ...) and handles only EAGAIN/EWOULDBLOCK in the catch, then rethrows; end of input is recognised only as n === 0. HYPOTHESIS, not measured: on this Node version and platform readSync on a pipe throws an error with code 'EOF' at end of input instead of returning 0, so every request fails after its data was read. Node 20 and 24 on Windows pass the same rows, consistent with a version difference. Candidate fix, not applied: in both catch blocks treat exc.code === 'EOF' as n = 0 (break). The one node 16 row that does not carry the EOF text ('timeout: short deadline kills the sleep', py timed_out true, js false) is not shown to share this cause.
+SOURCE for the hypothesis: nodejs/node issue 35997 reports that fs.readSync on fd 0 throws 'EOF: end of file, read' on Windows when stdin is a pipe, on Node 14.15; the fix version was not found. The parity driver (tests/cmdrun_parity.mjs, function ask) feeds the request with spawnSync input, i.e. a pipe, so the JS twin does get data and then reaches end of input. Attempt 2 of run 48184455690 failed windows-latest node 16 again, so this one reproduces. A worker is applying the candidate fix (treat code EOF as end of input in both loops); the result is judged by the next Windows node 16 run, not by this note.
