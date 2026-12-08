@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           f="${{ runner.temp }}/ledger-debug.log"
-          if [ -f "$f" ]; then sort "$f" | uniq -c; else echo "no debug file written"; fi
+          if [ -f "$f" ]; then sed 's/path=[^ ]* //' "$f" | sort | uniq -c; else echo "no debug file written"; fi
 
       # EVERY tests/*-diff.sh suite is the PORT'S PRIMARY FIDELITY INSTRUMENT -- each runs the
       # .mjs oracle and the .py port on the same input and compares exit code, stdout and

@@ -957,7 +957,9 @@ if (!rerunSkipped) {
     // reaches the CI log. Append to a file the workflow prints after the suite (TRDD-6XRW2V75).
     try {
       fs.appendFileSync(process.env.LEDGER_CHECK_DEBUG_FILE,
-        "ledger-check debug: path=" + path + " reread=" + debugWhy + " complete=" + complete + " rerunSkipped=" + rerunSkipped + "\n");
+        "ledger-check debug: path=" + path + " reread=" + debugWhy + " complete=" + complete + " rerunSkipped=" + rerunSkipped +
+        " unverifiedRows=" + rows.filter((r) => r.status !== "verified").length + " evidenceOk=" + evidenceOk + " artifactsOk=" + artifactsOk +
+        " reproFailed=" + reproFailed.length + " unbacked=" + unbacked.length + " malformed=" + malformed.length + "\n");
     } catch { /* debug aid only */ }
   }
 }
