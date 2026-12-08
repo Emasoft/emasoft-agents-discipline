@@ -47,7 +47,7 @@ jobs:
       - name: Probe readStableRegularFile on a plain file (Windows)
         if: runner.os == 'Windows'
         continue-on-error: true
-        run: node skills/agents-discipline/tests/win-stable-read-probe.mjs
+        run: node tests/win-stable-read-probe.mjs
       - name: Run zero-dependency test suite
         env:
           # PYTHON names the interpreter for the Python suites inside `npm test`
