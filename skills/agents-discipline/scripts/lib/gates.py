@@ -408,7 +408,7 @@ def stat_current_named_file(path, options=None):
         raise OSError(kind + " maxBytes must be a positive integer")
 
     raw_flags = options.get("openFlags", _MISSING)
-    access_flags = (os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)) if raw_flags is _MISSING \
+    access_flags = (os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)) if raw_flags is _MISSING \
         else _js_to_number(raw_flags)
     mutating_flags = getattr(os, "O_CREAT", 0) | getattr(os, "O_TRUNC", 0)
     if not _js_is_integer(access_flags) or (int(access_flags) & mutating_flags) != 0:
@@ -482,7 +482,7 @@ def read_stable_regular_file(path, max_bytes=None, label="file", root=None):
     if limit < 1:
         raise OSError(f"{label} max_bytes must be a positive integer")
 
-    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)  # O_BINARY: win32 CRT defaults to TEXT mode and turns \r\n into \n (CI run 36275374752: py read 237 chars where js read 254)
     try:
         fd = os.open(target, flags)
     except OSError as err:
@@ -1903,7 +1903,7 @@ def write_atomic(file, text, root=None):
     for _ in range(8):
         temp = target + "." + str(os.getpid()) + "." + os.urandom(8).hex() + ".tmp"
         try:
-            fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
             break
         except FileExistsError:
             continue
@@ -2009,7 +2009,7 @@ def with_file_lock(root, target, fn, timeout_ms=30000):
     fd = None
     while True:
         try:
-            fd = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            fd = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
             break
         except OSError as error:
             # On Windows a file held by another process surfaces as EPERM/EACCES/EBUSY rather
@@ -2145,7 +2145,7 @@ def append_status(root, scope, line):
         # POSIX branch the oracle actually runs does exactly this, too.
         no_follow = 0 if sys.platform == "win32" else getattr(os, "O_NOFOLLOW", 0)
         fd = node_call("open", os.open, path, os.O_WRONLY | os.O_APPEND | os.O_CREAT
-                        | getattr(os, "O_NONBLOCK", 0) | no_follow, 0o600)
+                        | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0) | no_follow, 0o600)
         opened = node_call("fstat", os.fstat, fd)
         named = node_call("lstat", os.lstat, path)
         # The NAMED entry's own type/link failure carries assertRegularSingleLink's message, not
