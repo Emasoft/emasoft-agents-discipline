@@ -1059,7 +1059,7 @@ function spawnStdioFor(v, mode) {
 }
 
 // os.devnull: not present in every Node build -- fall back per platform.
-const DEVNULL = os.devnull !== undefined ? os.devnull : IS_WINDOWS ? "NUL" : "/dev/null";
+const DEVNULL = IS_WINDOWS ? "\\\\.\\NUL" : os.devnull !== undefined ? os.devnull : "/dev/null";  // win32: an explicit \\.\NUL device path -- a bare "NUL" is resolved against the cwd by fs.openSync and fails ENOENT (CI run 48057543990 worker probe)
 
 function openRedirTarget(redir, ctx, localFds) {
   let p = expandWordNoGlob(redir.target);
