@@ -1080,6 +1080,32 @@ report(_js_crlf_src.returncode == 0, "probe(js): driver source string",
        ((_js_crlf_src.stdout or "") + (_js_crlf_src.stderr or "")).strip()[-250:])
 completed.append("parse_gates")
 
+# --- win32 dispatch logWarning probe: JS oracle answers 'single-link' on a MISSING dispatch.json ---
+# Run 17 (1a8b18a): oracle (JS) errors "must be one unchanged regular single-link file:
+# ...warn\dispatch.json" where the port answers ok. This replicates the driver's setup (a
+# dangling status.log symlink in the scope dir) and prints what JS open/lstat see for the
+# MISSING dispatch.json, plus what readStableRegularFile throws.
+_js_warn_probe = subprocess.run(
+    ["node", "--input-type=module", "-e", '''
+import { readStableRegularFile } from "./scripts/lib/gates.mjs";
+import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "warnprobe-"));
+const scope = path.join(dir, ".agents-discipline", "warn");
+fs.mkdirSync(scope, { recursive: true });
+fs.symlinkSync("/nonexistent-target", path.join(scope, "status.log"));
+const target = path.join(scope, "dispatch.json");
+const out = [];
+try { fs.openSync(target, fs.constants.O_RDONLY); out.push("open:ok"); } catch (e) { out.push("open:" + e.code); }
+try { const s = fs.lstatSync(target); out.push("lstat:ok isFile=" + s.isFile() + " nlink=" + s.nlink); } catch (e) { out.push("lstat:" + e.code); }
+try { readStableRegularFile(target, { root: path.join(dir, ".agents-discipline"), label: "dispatch state" }); out.push("read:ok"); } catch (e) { out.push("read:" + e.code + ":" + String(e.message).slice(0, 80)); }
+console.log("JSWARN", out.join(" | "));
+fs.rmSync(dir, { recursive: true, force: true });
+'''],
+    capture_output=True, text=True, encoding="utf-8", timeout=60,
+    cwd=os.path.join(ROOT, "skills", "agents-discipline") if os.path.isdir(os.path.join(ROOT, "skills", "agents-discipline")) else ROOT)
+report(_js_warn_probe.returncode == 0, "probe(js): dispatch warn-scope missing state file",
+       ((_js_warn_probe.stdout or "") + (_js_warn_probe.stderr or "")).strip()[-400:])
+
 # --- short write: gates.write_all -----------------------------------------------------------
 # No oracle row is possible: Node's writeFileSync(fd, ...) loops internally, so there is nothing
 # to compare against -- the port had to GROW the loop. Verified against its own control instead,

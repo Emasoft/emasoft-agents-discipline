@@ -109,7 +109,7 @@ attempt("writeAtomic onto symlink", lambda: (write_atomic(os.path.join(root, "li
 # An ANCESTOR link, not the file -- see the oracle driver for why linking the file certified a
 # guard that never ran.
 os.makedirs(os.path.join(root, "outside"), exist_ok=True)
-with open(os.path.join(root, "outside", "escaped.json"), "w", encoding="utf-8") as handle:
+with open(os.path.join(root, "outside", "escaped.json"), "w", encoding="utf-8", newline="") as handle:  # newline="": text-mode "w" writes \r\n on win32, JS writeFileSync writes \n
     handle.write('{"schema":1}\n')
 os.symlink(os.path.join(root, "outside"), os.path.join(scope_root(root, "api"), "via-link"))
 via = os.path.join(scope_root(root, "api"), "via-link", "escaped.json")
