@@ -939,29 +939,10 @@ if (prior && prior[2] !== digest) {
 // run still prints VOID, signs nothing, and exits 1.
 let ledgerChanged = false;
 if (!rerunSkipped) {
-  let debugWhy = "same";
   try {
-    const reread = readStableRegularFile(path, { label: "ledger" });
-    ledgerChanged = reread !== text;
-    if (ledgerChanged) debugWhy = "mismatch(start " + text.length + " chars, reread " + reread.length + ")";
-  } catch (error) {
-    // WHY: any throw here becomes VOID, which hides WHICH branch fired. On windows-latest the
-    // ledger-tests rows exit 1 with no visible cause (TRDD-6XRW2V75). CI sets the env on Windows
-    // only. The line goes to STDOUT in the "  -> " shape the suite already prints, because the
-    // suite surfaces only some lines and drops stderr on a zero exit.
-    debugWhy = "throw(" + (error && error.message) + ")";
+    ledgerChanged = readStableRegularFile(path, { label: "ledger" }) !== text;
+  } catch {
     ledgerChanged = true;
-  }
-  if (process.env.LEDGER_CHECK_DEBUG_FILE) {
-    // The suite prints only the row-specific lines it extracts, so a stdout/stderr debug line never
-    // reaches the CI log. Append to a file the workflow prints after the suite (TRDD-6XRW2V75).
-    try {
-      fs.appendFileSync(process.env.LEDGER_CHECK_DEBUG_FILE,
-        "ledger-check debug: path=" + path + " reread=" + debugWhy + " complete=" + complete + " rerunSkipped=" + rerunSkipped +
-        " unverifiedRows=" + rows.filter((r) => r.status !== "verified").length + " evidenceOk=" + evidenceOk + " artifactsOk=" + artifactsOk +
-        " reproFailed=" + reproFailed.length + " unbacked=" + unbacked.length + " malformed=" + malformed.length +
-        " reproDetail=" + JSON.stringify(reproFailed.map((x) => String(x.cmd).slice(0, 60) + " => " + String(x.code).slice(0, 70))) + "\n");
-    } catch { /* debug aid only */ }
   }
 }
 
