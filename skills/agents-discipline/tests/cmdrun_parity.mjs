@@ -363,7 +363,7 @@ function checkRow(row, py, js) {
   for (const f of ["status", "timed_out", "truncated"]) {
     if (row.statusIn && f === "status") continue;
     if (py[f] !== js[f]) {
-      fail(row, `${f} diverges: py=${fmt(py[f])} js=${fmt(js[f])}`);
+      fail(row, `${f} diverges: py=${fmt(py[f])} js=${fmt(js[f])}` + (f === "status" && (js.status === null || py.status === null) ? ` jsAnswer=${fmt(js)} pyAnswer=${fmt(py)}` : ""));
       return;
     }
   }
