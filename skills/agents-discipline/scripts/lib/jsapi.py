@@ -688,7 +688,10 @@ def force_utf8_streams():
             # so a custom one is registered above. See _JS_SURROGATE_ERRORS for why it returns
             # BYTES: a str replacement is re-encoded through the same codec and hits the same
             # surrogate rejection, which is what made the obvious spelling of this raise.
-            reconfigure(encoding="utf-8", errors=_JS_SURROGATE_ERRORS)
+            # newline="\n": no "\n" -> "\r\n" translation on win32. Node's process.stdout writes a bare
+            # "\n" everywhere, so the oracle and the port must agree byte for byte (TRDD-UZ4XE35Q: the lint
+            # JSON row got CRLF on windows-latest). On POSIX os.linesep is "\n", so this is a no-op there.
+            reconfigure(encoding="utf-8", errors=_JS_SURROGATE_ERRORS, newline="\n")
 
 
 def normalize_argv():
