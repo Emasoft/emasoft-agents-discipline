@@ -4,7 +4,7 @@ title: Remove every shell from the plugin with a Python command interpreter and 
 column: dev
 status: tasked
 created: 2026-09-24T19:32:59+0200
-updated: 2026-12-09T04:29:42+0100
+updated: 2026-12-09T04:34:44+0100
 current-owner: main-agent@agents-discipline
 created-by: user
 task-type: refactor
@@ -232,3 +232,7 @@ SCAN 2 (cheap-worker acb7d31, reports_dev/step4-scan2/summary.md read) is BLOCKE
 ## CORRECTIONS 16 (2026-12-09)
 
 CI RESULT 8 says every flake of the E8HHDEW0 row 'came on Windows in attempt 1 of runs without nearby code changes'. That generalizes from the two failures whose runs were checked (48217715159 and 48219487156; no code change near the row); the first failure (run 48184455690 on ad4f0d0) diff was NOT read. The scratch-branch executor swap for step 4 is deliberately SEQUENCED AFTER the append evidence, not forgotten.
+
+## CORRECTIONS 17 (2026-12-09)
+
+Correction to my report after CORRECTIONS 16: this card does NOT carry the node 24 lost-write detail. Its CI RESULT line (card line 218) records the node 24 failure of run 48217715159 as a flake sample only. The detail (three leaf exits 0, one status-log line missing, on node 20 and node 24) is on card E8HHDEW0 CORRECTIONS 2, and the stress-driver result (0 of 90 lines lost in each of four legs, one macOS run, nothing about Windows) is on E8HHDEW0 DRIVER RESULT 1.
