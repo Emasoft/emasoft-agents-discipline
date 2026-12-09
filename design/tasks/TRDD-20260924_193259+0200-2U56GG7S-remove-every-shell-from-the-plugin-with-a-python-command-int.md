@@ -4,7 +4,7 @@ title: Remove every shell from the plugin with a Python command interpreter and 
 column: dev
 status: tasked
 created: 2026-09-24T19:32:59+0200
-updated: 2026-12-09T03:54:20+0100
+updated: 2026-12-09T03:56:47+0100
 current-owner: main-agent@agents-discipline
 created-by: user
 task-type: refactor
@@ -200,3 +200,7 @@ Source: advisor consultation of 2026-12-09 (fable-advisor, headroom 0%), the age
 ## CORRECTIONS 9 (2026-12-09)
 
 (a) Step 4 plan item (2): the claim that the approval record binds the shell is READ ONLY IN THE LOG OUTPUT (the approval and RUN lines print SHELL: /bin/sh and shell=...; gate-check.mjs lines 36, 51, 306-324, 774 show --shell, resolveShell and the RUN line), the digest code and the oracle (gate-check.mjs lines 340-356) were NOT read for whether the shell enters the digest; read digest-drive and the oracle before acting on item (2). (b) F9b comments reworded: a green Windows cell shows only that cmdrun passes the braces to a native Python child; that awk dropped them is inferred, not shown; MSYS-tool leg still a follow-up. (c) ubs on the F9b files (reports_dev/step3q-ubs.log): exit 1 from the same 2 critical and 16 warnings as before (mktemp, TRDD-6AWQN4H0), the parity file 0 critical and 0 warning; printed lists are samples. (d) Run 48215724597 (a92e330, card-only): workflow conclusion success, job list not read.
+
+## CORRECTIONS 10 (2026-12-09)
+
+(a) The Step 4 plan header says 'headroom 0%'; the command printed 'Fable at 0% of its weekly window (spent at 95%)': the window is 0% USED, headroom ok, the advisor was consulted normally. (b) The 'rows add none' claim for the F9b files rests on summary counts (python 2 critical and 16 warnings, js 0 and 0, the same as the earlier scan) AND a search of reports_dev/step3q-ubs.log for the changed ranges (cmdrun_tests.py 1238-1249, cmdrun_parity.mjs 189-192): 0 printed hits; ubs prints at most five locations per rule, so this is by counts and printed samples only. (c) The parity and cmdrun_tests.py runs of F9b ran BEFORE the last comment rewording; py_compile and node --check ran after. (d) The exemption 'a worker would have cost more' for editing the F9b rows in the main session was a JUDGMENT CALL against the delegation rule (the main agent does not write code); the turn took one refused fastedit edit on a miscounted line, a blank-line repair and two comment rewrites; the next code edit goes to a worker with exact line ranges. (e) A red Windows cell on the parity F9b row is expected to name the twin dropping the braces but that is NOT shown; the row compares exact stdout with a LF ending and similar existing rows (prefix assignment prints hi) pass on Windows, so CRLF is not expected to be the cause. (f) The three agent decisions (row 6 swap, 5.0 s F9 bound, ubs waiver) STAY IN FORCE and stay open until the user answers. (g) Step 4 item (1), the scan before editing: cmdrun has NO dry-run or parse-only request mode (a search of cmdrun.py finds only _worker_main and validate_request), and running every CHECK for real would execute fixture commands; the scan must call the analyzer function directly, import-only, in both twins; the analyzer's function name is not yet located. First step of the next turn: locate it, write the scan as a throwaway script in reports_dev, list refusals by CHECK.
