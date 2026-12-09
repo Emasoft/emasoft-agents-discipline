@@ -4,7 +4,7 @@ title: Windows awk gets single-quoted braces as print; through cmdrun, loss poin
 column: backburner
 status: tasked
 created: 2026-12-09T03:20:45+0100
-updated: 2026-12-09T03:20:45+0100
+updated: 2026-12-09T03:54:21+0100
 current-owner: main-agent@agents-discipline
 created-by: main-agent@agents-discipline
 task-type: bugfix
@@ -24,3 +24,7 @@ Observed (TRDD-2U56GG7S step 3, CI run 48210033890, all four Windows jobs, probe
 ## Approval log
 
 - 2026-12-09T03:20:45+0100 — MANDATE issued by main-agent@agents-discipline (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+
+## F9b rows added (2026-12-09)
+
+Probe rows committed locally as 6e9d246, NOT pushed: cmdrun_tests.py F9b (drives cmdrun.py only, passed locally, stdout {print;}) and cmdrun_parity.mjs (drives BOTH twins, passed locally in the 101-row suite). They use Python's argv parser, not awk and not an MSYS tool. Reading of a later Windows result: red names the twin that drops the braces (a real cmdrun defect); green shows cmdrun passes braces to a native Python child, so awk (or the MSYS runtime) dropping them is INFERRED, not shown. Follow-up not done: a report-only leg sending the same argument to an MSYS tool such as printf if it resolves to Git's usr/bin, and a run with MSYS=noglob in the child env (from the advisor's recall, a check, not a fact).
