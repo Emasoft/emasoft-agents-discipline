@@ -4,7 +4,7 @@ title: Remove every shell from the plugin with a Python command interpreter and 
 column: dev
 status: tasked
 created: 2026-09-24T19:32:59+0200
-updated: 2026-12-09T04:22:34+0100
+updated: 2026-12-09T04:29:42+0100
 current-owner: main-agent@agents-discipline
 created-by: user
 task-type: refactor
@@ -228,3 +228,7 @@ SCAN 2 (cheap-worker acb7d31, reports_dev/step4-scan2/summary.md read) is BLOCKE
 ## CI RESULT 8 and CORRECTIONS 15 (2026-12-09)
 
 (a) CI RESULT 8: run 48219487156 (b555c73, card-only) attempt 1: 12 of 13 jobs green, red = Windows node 20 on the TRDD-E8HHDEW0 row, which showed a LOST WRITE (all three processes exit 0, one line missing); see that card's SAMPLE UPDATE 4. A rerun of this job was NOT started; the result of that run is by watcher output and the failed log only. Every flake of that row so far came on Windows in attempt 1 of runs without nearby code changes, so the CI-green claim for steps 1-3 holds only with the E8HHDEW0 caveat. (b) CORRECTIONS: the claim 'I fixed the wrong scan premise' meant only that I RECORDED it; no replacement extraction was run. The practical scan for step 4 (the suite against the new executor on a scratch branch) says NOTHING about refused commands in USERS' GATES files; that exposure stays unmeasured and is the cost of choosing it over a scan. The watcher's discovery jq (run list by commit, select test-matrix) worked in its actual run (it printed DONE with the run id); only its first status query was tested by hand. 'No old watcher remained' means: in one process snapshot, no line matching step3[a-z]-watch except the live b555c73 watcher. I edited my own corrected-tally comment on issue 323 in place with gh api PATCH (an outward edit, only GitHub's edit history keeps the earlier body). Not pushing card-only commits after b555c73 is the agent's own working rule, not a user rule; the remote card lags until the next code push.
+
+## CORRECTIONS 16 (2026-12-09)
+
+CI RESULT 8 says every flake of the E8HHDEW0 row 'came on Windows in attempt 1 of runs without nearby code changes'. That generalizes from the two failures whose runs were checked (48217715159 and 48219487156; no code change near the row); the first failure (run 48184455690 on ad4f0d0) diff was NOT read. The scratch-branch executor swap for step 4 is deliberately SEQUENCED AFTER the append evidence, not forgotten.
