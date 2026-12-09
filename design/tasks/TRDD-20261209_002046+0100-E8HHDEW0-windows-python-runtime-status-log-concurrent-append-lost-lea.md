@@ -4,7 +4,7 @@ title: Windows python runtime status log concurrent append lost leaf-3 started o
 column: backburner
 status: tasked
 created: 2026-12-09T00:20:46+0100
-updated: 2026-12-09T04:14:58+0100
+updated: 2026-12-09T04:22:33+0100
 current-owner: main-agent@agents-discipline
 created-by: main-agent@agents-discipline
 task-type: bugfix
@@ -41,3 +41,7 @@ ANOTHER FAILURE: run 48217715159 (sha 0eb9d37) Windows node 24, row 'status log:
 ## RERUN RESULT (2026-12-09)
 
 Run 48217715159 attempt 2 (rerun of the failed Windows node 24 job only): the job passed (job 148013141064, started 2026-12-09T03:09:40Z, completed 03:13:34Z, success; the run-level watcher printed DONE attempt 2 conclusion success). The row's own PASS line in the attempt-2 log was NOT read, so the pass is by job conclusion. The row is intermittent on Windows node 24: red in attempt 1, green on rerun, with no code change near it.
+
+## SAMPLE UPDATE 4 and PROPOSAL (2026-12-09)
+
+THIRD CI OBSERVATION WITH THE DIAGNOSTIC, AND IT DISCRIMINATES: run 48219487156 (sha b555c73, a CARD-ONLY push, no code change) windows-latest node 20 failed this row (log reports_dev/win-ledger-rows/48219487156-148015694723.log lines 1222-1230). The failure message prints all three leaf processes: leaf-1, leaf-2 and leaf-3 each EXIT 0 and each printed 'appended to ...status.log', yet the file lacks the line 'leaf-1 started' (it holds leaf-3 started and leaf-2 started). So three writers reported success and one line is missing: a LOST WRITE. The earlier second reading on this card (the identity check after open raising OSError for one process, a non-zero exit) is REFUTED for this sample. Also the earlier failure of run 48217715159 (Windows node 24) showed leaf-1 and leaf-2 started and a missing third line; its exit codes were cut in my read and not re-read. The row has now failed on Windows node 20 and node 24 in attempt 1 of runs with no code change near it. CODE READ (gates.py append_status, lines 2128-2177): it opens with O_WRONLY|O_APPEND|O_CREAT and takes NO lock before os.write; with_file_lock(root, target, fn, timeout_ms=30000) exists in the same module (line 2001) and update_dispatch and the lease code use it. HYPOTHESIS, NOT SHOWN: on Windows the CPython/CRT O_APPEND is an emulation (seek to end, then write), not an atomic append, so concurrent writers can overwrite each other; the JS oracle uses Node's append open, which would explain why only the Python runtime steps fail. NOT checked: how the oracle's appendStatus opens the file. PROPOSAL (not applied, no code changed): wrap the write section of append_status in with_file_lock so the seek-and-write is serialized, record it as a Python-runtime deviation from the oracle in the code comment, keep the existing row as the regression row, and watch the Windows jobs of the next several runs (a flake that stops is statistical evidence only). WHAT IT COSTS: a lock file next to the status log on each append and a 30 s lock wait bound; whether lock timeouts need a distinct error is open. Needs a worker with exact line ranges and the full suite before the push; this is product code, so the proposal is for the reviews and the user to veto first.
