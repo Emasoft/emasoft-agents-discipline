@@ -423,10 +423,14 @@ const cases = [
     // also forbid `cd packages/x && pytest -q`, which is honest and common. If someone
     // later widens CHAIN_OPERATORS to include `&&`, this row fails.
     // Rows 5 and 6 are the quote guard. `python3 -c "import sys; sys.exit(0)"` is the
-    // canonical checkable one-liner in a Python repo and `awk '{print;}' f` is an ordinary
-    // program body -- their `;` is an ARGUMENT, not a chain. The first version of the
+    // canonical checkable one-liner in a Python repo and `node -e 'process.exit(0);'` is the same
+    // property with SINGLE quotes -- their `;` is an ARGUMENT, not a chain. The first version of the
     // refusal tested the raw span and rejected both, with advice ("chain with `&&`") that
-    // does not even apply. Same false-positive class as flagging `[ -f x ]`.
+    // does not even apply. Same false-positive class as flagging `[ -f x ]`. Row 6 used to be
+    // `awk '{print;}' f`; in all four Windows jobs of CI run 48210033890 awk received the program as
+    // `print;` ("awk: cmd. line:1: print; ... syntax error"). Whether cmdrun or the runner's awk drops
+    // the braces is NOT shown (TRDD-3JLXQ42U), so the row now uses a native child and keeps the
+    // single-quote guard on every platform; the brace case has no test until that card is settled.
     //
     // Row 7 is a CHARACTERIZATION guard (does not discriminate the peel-per-fragment fix
     // added alongside the "no-op acceptances are rejected" case above -- `node` was never in
