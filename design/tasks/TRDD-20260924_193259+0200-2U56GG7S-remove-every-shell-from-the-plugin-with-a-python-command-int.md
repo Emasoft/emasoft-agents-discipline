@@ -4,7 +4,7 @@ title: Remove every shell from the plugin with a Python command interpreter and 
 column: dev
 status: tasked
 created: 2026-09-24T19:32:59+0200
-updated: 2026-12-09T03:43:24+0100
+updated: 2026-12-09T03:45:44+0100
 current-owner: main-agent@agents-discipline
 created-by: user
 task-type: refactor
@@ -188,3 +188,7 @@ RUN 48212607608 (sha 2e2822e, attempt 1, final job list read with gh): 13 jobs, 
 ## CI RESULT 5 (2026-12-09)
 
 ATTEMPT 2 of run 48212607608 (sha 2e2822e) COMPLETED, conclusion success; the watcher printed 'DONE {attempt 2, conclusion success, red []}'. All 13 jobs read with gh (startedAt, completedAt): 12 jobs carry the attempt-1 window (02:22:56Z-02:28:23Z), only macOS node 20 re-ran (02:35:42Z-02:41:28Z) and passed. This settles CORRECTIONS 7 (a) for all 13 jobs, not one log. RESULT for sha 2e2822e: every cell is green across the two attempts, the four Windows node jobs and the Windows cmdrun suite included; step 3 (ledger checkers run acceptances through cmdrun) is shown on Windows, Linux and macOS for that sha, with the macOS node 20 hardening regex row an intermittent job (TRDD-PDUI27RL, sample 3). NOT pushed: the docs-only commits 3b90c76 and 68ac710 and the next card commit; last full npm test (exit 0) predates them; no code changed after 2e2822e.
+
+## CORRECTIONS 8 (2026-12-09)
+
+SCOPE OF 'shown on Windows, Linux and macOS' in CI RESULT 5: job conclusions for all 13 jobs; row lines READ in three logs: Windows node 20 (weak-but-real PASS with 6 acceptances, F9 0.59 s), ubuntu node 20 (weak-but-real PASS with 6 acceptances twice, signal-killed acceptance PASS with exit 137 twice, F9 0.78 s; reports_dev/win-ledger-rows/48212607608-a2-147998241196-ubuntu20.log) and the macOS cmdrun unit suite (F9 0.67 s, 100 PASS / 0 FAIL). NOT read: any macOS node job's ledger row lines (the attempt-1 macOS node 20 log has 633 lines and no ledger rows, the job stopped at the hardening row; the attempt-2 macOS node 20 log was not read). So macOS ledger rows are green by job conclusion only. The OPEN items at this point, none fixed: the macOS node 20 regex row cause not shown (TRDD-PDUI27RL), the Windows brace case untested (TRDD-3JLXQ42U), the 5.0 s F9 bound a guess (TRDD-CO37E3QF), the ubs mktemp critical waived (TRDD-6AWQN4H0). The pass of 48208841727 on macOS node 20 was read as a job conclusion, not as the row's own line, so the intermittency sample is four observations by job result, two red.
