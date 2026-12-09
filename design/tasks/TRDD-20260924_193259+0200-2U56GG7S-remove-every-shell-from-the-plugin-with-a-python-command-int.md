@@ -4,7 +4,7 @@ title: Remove every shell from the plugin with a Python command interpreter and 
 column: dev
 status: tasked
 created: 2026-09-24T19:32:59+0200
-updated: 2026-12-09T04:34:44+0100
+updated: 2026-12-09T05:03:57+0100
 current-owner: main-agent@agents-discipline
 created-by: user
 task-type: refactor
@@ -236,3 +236,7 @@ CI RESULT 8 says every flake of the E8HHDEW0 row 'came on Windows in attempt 1 o
 ## CORRECTIONS 17 (2026-12-09)
 
 Correction to my report after CORRECTIONS 16: this card does NOT carry the node 24 lost-write detail. Its CI RESULT line (card line 218) records the node 24 failure of run 48217715159 as a flake sample only. The detail (three leaf exits 0, one status-log line missing, on node 20 and node 24) is on card E8HHDEW0 CORRECTIONS 2, and the stress-driver result (0 of 90 lines lost in each of four legs, one macOS run, nothing about Windows) is on E8HHDEW0 DRIVER RESULT 1.
+
+## CI RESULT 9 (2026-12-09)
+
+Push 36a0322 (winproof branch, b555c73..36a0322, six commits). test-matrix run 48224588274: all 13 jobs completed with conclusion success by the job list (windows-latest node 16, 20 and 24, node 22.14.0 libuv 1.49.2, three cmdrun unit suite cells, ubuntu and macOS node 16, 20, 24); the E8HHDEW0 row passed on the Windows node 20 and 24 jobs this attempt, by job conclusion (the row's own PASS line was not read). That is a third sample of an intermittent row, not a fix. append-race-probe run 48224588320: ubuntu-latest and macos-latest success (all 20 LEG lines each read as lost=0/90, including raw Python), windows-latest failure by design: see E8HHDEW0 WINDOWS PROBE RESULT 1 (raw Python 60 of 450 lost, raw Node 0 of 450, gate_check.py --log 14 of 450, mixed 4 of 450). The CPV pre-push hook scanned an empty range (issue 323); my manual trufflehog scan covered 35 chunks, 0 secrets, exit 0, head 36a0322. Step 4 stays an unapproved proposal; the E8HHDEW0 fix path (PLAN v3 on that card) is evidence-first and comes before it.
