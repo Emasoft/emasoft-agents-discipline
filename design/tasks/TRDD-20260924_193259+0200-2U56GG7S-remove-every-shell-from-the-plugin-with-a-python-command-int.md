@@ -4,7 +4,7 @@ title: Remove every shell from the plugin with a Python command interpreter and 
 column: dev
 status: tasked
 created: 2026-09-24T19:32:59+0200
-updated: 2026-12-09T05:03:57+0100
+updated: 2026-12-09T05:24:00+0100
 current-owner: main-agent@agents-discipline
 created-by: user
 task-type: refactor
@@ -240,3 +240,7 @@ Correction to my report after CORRECTIONS 16: this card does NOT carry the node 
 ## CI RESULT 9 (2026-12-09)
 
 Push 36a0322 (winproof branch, b555c73..36a0322, six commits). test-matrix run 48224588274: all 13 jobs completed with conclusion success by the job list (windows-latest node 16, 20 and 24, node 22.14.0 libuv 1.49.2, three cmdrun unit suite cells, ubuntu and macOS node 16, 20, 24); the E8HHDEW0 row passed on the Windows node 20 and 24 jobs this attempt, by job conclusion (the row's own PASS line was not read). That is a third sample of an intermittent row, not a fix. append-race-probe run 48224588320: ubuntu-latest and macos-latest success (all 20 LEG lines each read as lost=0/90, including raw Python), windows-latest failure by design: see E8HHDEW0 WINDOWS PROBE RESULT 1 (raw Python 60 of 450 lost, raw Node 0 of 450, gate_check.py --log 14 of 450, mixed 4 of 450). The CPV pre-push hook scanned an empty range (issue 323); my manual trufflehog scan covered 35 chunks, 0 secrets, exit 0, head 36a0322. Step 4 stays an unapproved proposal; the E8HHDEW0 fix path (PLAN v3 on that card) is evidence-first and comes before it.
+
+## CI RESULT 10 (2026-12-09)
+
+Push 82b2118 (winproof branch, 36a0322..82b2118). test-matrix run 48227214177: all 13 jobs conclusion success by the watcher's job list (windows-latest node 16, 20, 24 and 22.14.0, three cmdrun unit suite cells, ubuntu and macOS node 16, 20, 24); the rows' own PASS lines were not read. append-race-probe run 48227214005: ubuntu-latest and macos-latest success, windows-latest failure by design (numbers on E8HHDEW0 LEG5 RESULT 1: raw Python 122 of 1800 lost, LEG5 append-only handle 0 of 1800). Manual trufflehog scan of 36a0322..82b2118: 18 chunks, 0 secrets, exit 0; the CPV pre-push hook scanned an EMPTY range again (base and head both 27fd163, issue 323 in kind), so the manual scan is the real check. A search of design/ for /Users/, /Volumes/ and the user name found no path in any card before these cards were pushed (the one hit for the word Volumes is prose in REJRD8V5). The required check Workflow Security was NOT seen on this branch's push runs (only test-matrix and append-race-probe ran), so the new workflow has not passed it. Billing of the three-OS 20-repeat probe on every push and pull request is unchecked.

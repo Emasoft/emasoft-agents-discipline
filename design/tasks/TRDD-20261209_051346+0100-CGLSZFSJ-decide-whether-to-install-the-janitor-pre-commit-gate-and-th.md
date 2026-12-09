@@ -4,7 +4,7 @@ title: Decide whether to install the janitor pre-commit gate and the credential 
 column: approval
 status: tasked
 created: 2026-12-09T05:13:46+0100
-updated: 2026-12-09T05:13:46+0100
+updated: 2026-12-09T05:23:59+0100
 current-owner: main-agent@agents-discipline
 created-by: main-agent@agents-discipline
 task-type: infra
@@ -24,3 +24,7 @@ The janitor hook reports that the pre-commit gate (secret shield plus UBS) is mi
 ## Approval log
 
 - 2026-12-09T05:13:46+0100 — MANDATE issued by main-agent@agents-discipline (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+
+## NOTE on the approval log and the author (2026-12-09)
+
+The Approval log line 'MANDATE issued by main-agent@agents-discipline (min-approval-requirement: none). Pre-approved ... No approval request was sent.' is trddgrep's own boilerplate for a card created with no approver requirement. It is NOT the user's decision and it does NOT authorize installing the gate: the choice stays OPEN until the user answers. The author string main-agent@agents-discipline is PROVISIONAL: the project id was guessed from the folder name and trddgrep warned that design/requirements/PRRD.md is absent.
