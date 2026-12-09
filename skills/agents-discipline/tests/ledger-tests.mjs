@@ -410,8 +410,10 @@ const cases = [
     // weak checks, not tautologies. Two successive versions of this scan flagged them, the
     // second one commit after the first was justified with "a check that reddens honest
     // ledgers is a check someone eventually deletes". The file the rows name is the ledger copy
-    // itself, relative to the ledger's own directory, which is the checker's re-run cwd, so the verdict does
-    // not depend on the host: rows 1 and 6 used /etc/hosts, which Windows lacks (CI run 48206089850, exit 1).
+    // itself, by its relative name. The checker re-runs from the ledger's directory, or from the nearest
+    // ancestor holding a .git (runCwd in ledger-check.mjs); the temp dir has none, so the verdict does not depend
+    // on the host. Rows 1 and 6 used /etc/hosts, which Windows lacks (CI run 48206089850: acceptances 1 and 6 exit 1);
+    // rows 2 and 3 were changed only for consistency.
     name: "weak-but-real checks are not no-ops",
     file: "tests/fixtures/weak-but-real-acceptance.md",
     want: 0,
@@ -1211,8 +1213,9 @@ const cases = [
     rerun: true,
     artifacts: ["reports/signal-1.txt"],
     want: 1,
+    // No reject entry: the old "exit -9" guard cannot fail any more, because cmdrun reports a
+    // signal death as 137 on POSIX (seen on macOS; ubuntu inferred) and the checkers map a negative status to 1.
     expect: ["ACCEPTANCE DID NOT REPRODUCE", process.platform === "win32" ? "-> exit 1" : "-> exit 137"],
-    // No reject entry: the old "exit -9" guard cannot fail any more, because cmdrun reports a signal death as 137 (POSIX) and the checkers map a negative status to 1.
   },
   {
     // Regression for the receipt guard added alongside 73b386b's `&` fix: that commit re-read
