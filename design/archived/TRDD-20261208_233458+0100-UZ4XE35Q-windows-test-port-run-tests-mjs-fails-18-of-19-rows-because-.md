@@ -1,10 +1,10 @@
 ---
 trdd-id: UZ4XE35Q
 title: Windows test-port run-tests.mjs fails 18 of 19 rows because the gate-check root path is doubled on win32
-column: backburner
-status: tasked
+column: complete
+status: archived
 created: 2026-12-08T23:34:58+0100
-updated: 2026-12-09T00:05:32+0100
+updated: 2026-12-09T01:13:31+0100
 current-owner: main-agent@agents-discipline
 created-by: main-agent@agents-discipline
 task-type: bugfix
@@ -24,6 +24,7 @@ Found 2026-12-08 in CI run 48174772025 (7d889f6), job windows-latest / node 20 (
 ## Approval log
 
 - 2026-12-08T23:34:58+0100 — MANDATE issued by main-agent@agents-discipline (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-12-09T01:13:31+0100 — COMPLETE by main-agent@agents-discipline. CI run 48192647820 (sha 0bcd301) completed success on every cell; 6XRW2V75 closes with the /bin/bash skips still in place until step 3 of TRDD-2U56GG7S.
 
 ## Findings 2026-12-08
 
@@ -35,3 +36,8 @@ RESULT of the js_resolve fix (run 48179978530, b98e744; windows node 20 and 24 l
 
 CRLF FIX COMMITTED (jsapi.py force_utf8_streams, reconfigure newline LF; worker afb9bacc33ed80428). Cause: read in code (gate_lint.py print(output) at 318 on text-mode stdout) and consistent with the logged \r\n; unverified on Windows. POSIX od -c check by the worker shows no change. SUPERSEDED by the RECONCILIATION line below (expectation unverified until a Windows log shows it). Named expected next failure: the python-runtime ledger-tests step (AD_RUNTIME=python, ledger_check.py hardcodes /bin/bash at 1080 and 1099) (retracted: it said the step needs its own skip), because the lint fix only lets the chain reach it. Open and rejected-for-now items, each with a reason: (1) js_resolve regression row in tests/python-lib-checks.py, deferred: a win32-only row cannot run on this host, a POSIX row adds little; (2) docstring sentence for the nt branch, deferred to the next touch of gates.py; (3) CASES table of tests/path_api_drive.py unread: the driver is reached only by the bash diff suite CI skips on Windows; (4) squash of the pushed card commits: waived on purpose, a squash needs a force-push on a shared proof branch and the owner has not been asked; (5) push plan: edde2a7 and ba7afb8 plus this fix go to the winproof branch together.
 RECONCILIATION: the python-runtime ledger step runs tests/ledger-tests.mjs under AD_RUNTIME=python; its needsBinBash gate (const noBinBash, win32 and no /bin/bash, no AD_RUNTIME term) is therefore EXPECTED to skip the same 11 groups there, so no second skip should be needed; this replaces the line above saying the step needs its own skip. If the next run still fails in that step, read its FAIL lines before adding anything. Squash waiver is the agent's own call (no owner ruling asked). Full suite was not run before the push (single files only), the push is the test on the proof branch.
+
+## Acceptance
+
+- [x] The windows-latest test:port steps (run-tests, dispatch-tests, lint-tests) pass on node 20 and 24 (met: run 48192647820)
+- [x] The CI run for the final sha is fully green (met: run 48192647820, sha 0bcd301)

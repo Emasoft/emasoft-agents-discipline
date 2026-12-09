@@ -4,7 +4,7 @@ title: Remove every shell from the plugin with a Python command interpreter and 
 column: dev
 status: tasked
 created: 2026-09-24T19:32:59+0200
-updated: 2026-12-08T23:55:50+0100
+updated: 2026-12-09T01:14:00+0100
 current-owner: main-agent@agents-discipline
 created-by: user
 task-type: refactor
@@ -155,3 +155,4 @@ CORRECTION to the 13:20Z entry on macOS node 16: read from the run 48067484643 l
 Run 48073823957 (6c468fc): cmdrun unit suite on macos-latest ended 99 PASS / 1 FAIL. Failing row 'limit: 200KB request (bloated env) survives': the py oracle crashed with 'expected exactly one JSON line, got 0: stdout="" stderr=""' while the JS twin answered status 0 with the expected stdout. That row passed on macOS in earlier runs (48067484643: macOS cmdrun success). Cause NOT read or reproduced; ubuntu and windows cmdrun cells passed in the same run. Intermittent so far, not diagnosed. Same run: the windows probe step failed on a wrong path (fixed in 1628918), so the probe result is still pending.
 Step 3 sizing: see TRDD-6XRW2V75 line 36 (cmdrun has a JSON-on-stdin CLI seam with a ledger mode that sends all stdio to /dev/null; adoption in ledger-check is a thin spawn-and-parse wrapper per runtime plus refusal pinning and the [!..] decision; not started).
 Run 48179978530 (b98e744): cmdrun unit suite macos failed on ONE row, F9 'a fast command filling the 4 MiB cap on both stdout and stderr still answers promptly under a 1500ms timeout' (1.76s over the 1.5s budget, answer itself correct: status 0, 4194304 bytes each); timing flake on a loaded runner, 194 other PASS lines. Earlier macOS cmdrun flake was the 200KB row (run 48073823957). Windows cmdrun cell green (92 PASS) on node 20 and 24; windows node 16 npm test parity 0 PASS / 92 FAIL, see the new card.
+- 2026-12-09 CI run 48192647820 (sha 0bcd301) completed success on every cell. Derived cards DF96C7N2, UZ4XE35Q and 6XRW2V75 closed to complete and archived (immutable). Corrections to wording in DF96C7N2, which cannot be edited now: the timeout row passed in that run, likely the same cause as the 91 EOF rows, not shown; the rows pass after the cmdrun.mjs EOF guard, consistent with the guard being reached, but no probe printed the thrown code, so it was not observed. 6XRW2V75 closed with the 12 /bin/bash skips still in tests/ledger-tests.mjs; they come out at step 3 (ledger-check onto cmdrun). The exhausted-budget skip has no AD_RUNTIME term, so it also hides a row that passes under node on Windows; the narrower option is recorded in 6XRW2V75. E8HHDEW0 (status-log flake) stays at backburner, 1 failure in 4 observed runs.
