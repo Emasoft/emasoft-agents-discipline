@@ -4,7 +4,7 @@ title: Windows python runtime status log concurrent append lost leaf-3 started o
 column: backburner
 status: tasked
 created: 2026-12-09T00:20:46+0100
-updated: 2026-12-09T04:09:54+0100
+updated: 2026-12-09T04:14:58+0100
 current-owner: main-agent@agents-discipline
 created-by: main-agent@agents-discipline
 task-type: bugfix
@@ -37,3 +37,7 @@ SAMPLE UPDATE 3 and recount (2026-12-09): run 48206089850 (sha dd9a2c8, the firs
 ## SAMPLE UPDATE (2026-12-09)
 
 ANOTHER FAILURE: run 48217715159 (sha 0eb9d37) Windows node 24, row 'status log: appends, and appends survive concurrency' failed (log reports_dev/win-ledger-rows/48217715159-148009717075.log lines 1219-1226): leaf-1 and leaf-2 exited 0 with 'appended to ...status.log' output, the log shows 'leaf-1 started' and 'leaf-2 started' and then an empty line, 18/19 passed. The other three Windows node jobs and the Windows cmdrun suite were green in the same run. This run added no code near that row (the only code change since a92e330 is the two F9b probe rows). The earlier tally on this card is not recounted here. A rerun of the failed job was started (attempt 2); its result goes on this card.
+
+## RERUN RESULT (2026-12-09)
+
+Run 48217715159 attempt 2 (rerun of the failed Windows node 24 job only): the job passed (job 148013141064, started 2026-12-09T03:09:40Z, completed 03:13:34Z, success; the run-level watcher printed DONE attempt 2 conclusion success). The row's own PASS line in the attempt-2 log was NOT read, so the pass is by job conclusion. The row is intermittent on Windows node 24: red in attempt 1, green on rerun, with no code change near it.
