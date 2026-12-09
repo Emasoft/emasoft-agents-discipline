@@ -4,7 +4,7 @@ title: Remove every shell from the plugin with a Python command interpreter and 
 column: dev
 status: tasked
 created: 2026-09-24T19:32:59+0200
-updated: 2026-12-09T03:40:18+0100
+updated: 2026-12-09T03:43:24+0100
 current-owner: main-agent@agents-discipline
 created-by: user
 task-type: refactor
@@ -184,3 +184,7 @@ RUN 48212607608 (sha 2e2822e, attempt 1, final job list read with gh): 13 jobs, 
 ## CORRECTIONS 7 (2026-12-09)
 
 (a) CI RESULT 4 labels the green job names 'attempt 1'. Attempt 1's own job read gave only the red name and a green count of 12; the Windows names and ids came from a listing taken before the rerun, the macOS and ubuntu names from a listing taken after it. After 'gh run rerun --failed' the listing shows NEW job ids for every job, but the log of the macOS cmdrun unit suite job (id 147998196308) is stamped 02:25Z, the attempt-1 window, so unchanged jobs are carried into attempt 2 with their attempt-1 result; only macOS node 20 was re-run (status in_progress at the last read). Verified for that one log only. (b) 'Likely cause' of the macOS regex row in the status message to the user was too strong: it is ONE CANDIDATE CAUSE FROM CODE READING ONLY (match timer starts on the worker online event); runner contention with four concurrent workers is not excluded. (c) The comment on claude-plugins-validation issue 323 about the hook range got a correcting comment the same day (the hook code was not read).
+
+## CI RESULT 5 (2026-12-09)
+
+ATTEMPT 2 of run 48212607608 (sha 2e2822e) COMPLETED, conclusion success; the watcher printed 'DONE {attempt 2, conclusion success, red []}'. All 13 jobs read with gh (startedAt, completedAt): 12 jobs carry the attempt-1 window (02:22:56Z-02:28:23Z), only macOS node 20 re-ran (02:35:42Z-02:41:28Z) and passed. This settles CORRECTIONS 7 (a) for all 13 jobs, not one log. RESULT for sha 2e2822e: every cell is green across the two attempts, the four Windows node jobs and the Windows cmdrun suite included; step 3 (ledger checkers run acceptances through cmdrun) is shown on Windows, Linux and macOS for that sha, with the macOS node 20 hardening regex row an intermittent job (TRDD-PDUI27RL, sample 3). NOT pushed: the docs-only commits 3b90c76 and 68ac710 and the next card commit; last full npm test (exit 0) predates them; no code changed after 2e2822e.
