@@ -1421,6 +1421,8 @@ for (const c of cases) {
     // A regression here is a HANG, and a hung suite reads as a stuck machine rather than a
     // failing test -- so the timeout above turns it back into an ordinary failure.
     report(code === c.want, c.name, `exit ${code}, want ${c.want}`);
+    // Why: same as the main path below -- a wrong exit code on a runner we cannot reach should show the checker output.
+    if (code !== c.want) console.log(`--- checker output for the failing row: ${c.name} ---\n${out}\n--- end ---`);
     for (const want of c.expect ?? []) report(out.includes(want), `${c.name} -> ${want}`);
     for (const no of c.reject ?? []) report(!out.includes(no), `${c.name} -> no "${no}"`);
     continue;
@@ -1461,6 +1463,10 @@ for (const c of cases) {
     out = `${err.stdout ?? ""}${err.stderr ?? ""}`;
   }
   report(code === c.want, c.name, `exit ${code}, want ${c.want}`);
+  // Why: a red row on a runner this machine is not (Windows CI) printed only the exit code and the
+  // expectations that failed, so the one acceptance that did not reproduce could not be named from
+  // the log. Print the checker's own output for a row whose exit code is wrong, and only for it.
+  if (code !== c.want) console.log(`--- checker output for the failing row: ${c.name} ---\n${out}\n--- end ---`);
   // An exit code is a one-bit answer, and several distinct wrongnesses produce the same
   // bit. A case may pin the actual verdict text when the bit cannot tell them apart.
   for (const want of c.expect ?? []) report(out.includes(want), `${c.name} -> ${want}`);
