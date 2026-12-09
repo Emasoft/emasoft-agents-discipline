@@ -360,13 +360,17 @@ test("status log: appends, and appends survive concurrency", async () => {
   const s = sandbox();
   try {
     s.write(".agents-discipline/api/gates/leaf-1.md", "# Gates\n\n" + gate("G1", "a", null, null));
-    await Promise.all([
+    const procs = await Promise.all([
       run(GATE_CHECK, ["--scope", "api", "--log", "leaf-1 started"], { cwd: s.dir }),
       run(GATE_CHECK, ["--scope", "api", "--log", "leaf-2 started"], { cwd: s.dir }),
       run(GATE_CHECK, ["--scope", "api", "--log", "leaf-3 started"], { cwd: s.dir }),
     ]);
     const log = s.read(".agents-discipline/api/status.log");
-    for (const n of [1, 2, 3]) assertHas(log, "leaf-" + n + " started", "status log");
+    // Why (TRDD-E8HHDEW0): this row failed on windows-latest in two CI runs with a line missing from the log.
+    // A missing line has two readings -- an overwritten append, or a process that crashed -- and the exit
+    // codes and output of the three processes tell them apart, so put them in the failure message.
+    const detail = procs.map((p, i) => "leaf-" + (i + 1) + ": exit " + p.code + ", out " + JSON.stringify(p.out)).join("; ");
+    for (const n of [1, 2, 3]) assertHas(log, "leaf-" + n + " started", "status log (" + detail + ")");
   } finally { s.cleanup(); }
 });
 
