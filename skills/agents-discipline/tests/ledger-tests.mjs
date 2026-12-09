@@ -1470,7 +1470,28 @@ for (const c of cases) {
   // Why: a red row on a runner this machine is not (Windows CI) printed only the exit code and the
   // expectations that failed, so the one acceptance that did not reproduce could not be named from
   // the log. Print the checker's own output for a row whose exit code is wrong, and only for it.
-  if (code !== c.want) console.log(`--- checker output for the failing row: ${c.name} ---\n${out}\n--- end ---`);
+  if (code !== c.want) {
+    console.log(`--- checker output for the failing row: ${c.name} ---\n${out}\n--- end ---`);
+    // Why: the ledger re-run discards the acceptance stderr, so "-> exit 1" says that an acceptance failed
+    // but not why (CI run 48208841727: awk exits 1 on Windows with arguments that work on POSIX). Re-run each
+    // acceptance that exited non-zero through cmdrun twice: in gate mode, which captures stdout and stderr, and
+    // in ledger mode, which is the mode the re-run used (all three fds on the null device), and print both
+    // answers, so a failure that depends on the mode shows up as a difference. Diagnostic only; it runs for a
+    // row whose exit code is wrong and changes no assertion.
+    for (const m of out.matchAll(/^\s+- #\d+ \$ (.+) -> exit ([1-9]\d*)\r?$/gm)) {
+      for (const probeMode of ["gate", "ledger"]) {
+        try {
+          const probe = execFileSync(process.execPath, [resolve(root, "scripts/lib/cmdrun.mjs")], {
+            input: JSON.stringify({ command: m[1], cwd: dirname(target), mode: probeMode, timeout_ms: 20000 }),
+            encoding: "utf8", timeout: 40000,
+          });
+          console.log(`--- probe of failed acceptance ${JSON.stringify(m[1])} through cmdrun ${probeMode} mode ---\n${probe}--- end probe ---`);
+        } catch (probeErr) {
+          console.log(`--- probe of failed acceptance ${JSON.stringify(m[1])} in ${probeMode} mode could not run: ${probeErr.message} ---`);
+        }
+      }
+    }
+  }
   // An exit code is a one-bit answer, and several distinct wrongnesses produce the same
   // bit. A case may pin the actual verdict text when the bit cannot tell them apart.
   for (const want of c.expect ?? []) report(out.includes(want), `${c.name} -> ${want}`);
