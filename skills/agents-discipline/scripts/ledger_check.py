@@ -25,6 +25,7 @@ import subprocess
 import sys
 import time
 import json
+import math
 import stat as statmod
 from datetime import datetime, timedelta, timezone
 
@@ -44,6 +45,57 @@ force_utf8_streams()
 # AND BEFORE anything can READ an argument -- see the function's docstring. This script takes the
 # ledger PATH from argv, so a bad byte there changes which file the two runtimes even look for.
 normalize_argv()
+
+# why: cmdrun (lib/cmdrun.py, TRDD-2U56GG7S) is the one acceptance runner of both ledger
+# checkers, so the re-run shares its shell semantics with the JS port. pipefail is built in, a
+# refused construct comes back as a named FAIL row, and ledger mode discards the acceptance output
+# and kills the whole process group, so an inherited pipe cannot hold this call open.
+CMDRUN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib", "cmdrun.py")
+ACCEPTANCE_TIMED_OUT = "timed out — the re-run budget ran out while this acceptance was running"
+
+
+def run_acceptance(cmd, cwd, remaining_ms):
+    """Run one acceptance command through cmdrun in ledger mode and map its answer to a code:
+    0 for a pass, a non-zero int for a failed exit, or a message naming the timeout, the refusal
+    or the runner failure. The outer call gets 15 s more than the budget, so the cmdrun timeout
+    fires first and reports itself."""
+    timeout_ms = min(86400000, max(1, math.ceil(remaining_ms)))
+    req = {"command": cmd, "cwd": cwd, "mode": "ledger", "timeout_ms": timeout_ms}
+    try:
+        result = subprocess.run(
+            [sys.executable, CMDRUN],
+            input=json.dumps(req),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            encoding="utf-8",
+            errors="replace",
+            timeout=(timeout_ms + 15000) / 1000,
+            # cwd=None: the checker's own cwd is only where cmdrun starts; the acceptance runs in the cwd named in the request.
+            cwd=None,
+        )
+    except subprocess.TimeoutExpired:
+        return ACCEPTANCE_TIMED_OUT
+    except OSError as err:
+        return "cannot run cmdrun — " + str(err)
+    # split on newline only, like the JS checker: str.splitlines() also splits on U+2028, U+001C and other separators that can occur inside a JSON reason
+    lines = result.stdout.strip().split("\n")
+    try:
+        answer = json.loads(lines[0]) if len(lines) == 1 else None
+    except ValueError:
+        answer = None
+    if not isinstance(answer, dict):
+        return "cmdrun gave no valid answer"
+    if answer.get("timed_out") is True:
+        return ACCEPTANCE_TIMED_OUT
+    if answer.get("refused") is True:
+        return "refused by cmdrun: " + str(answer.get("reason"))
+    if answer.get("bad_request") is True or answer.get("internal_error") is True:
+        return "cmdrun: " + str(answer.get("reason"))
+    status = answer.get("status")
+    if isinstance(status, int) and not isinstance(status, bool):
+        return 1 if status < 0 else status
+    return "cmdrun gave no valid answer"
+
 
 # why: the same runner vocabulary as a word set — a regex alternation of shell names trips the
 # publish gate's injection scanner, and a dynamically built pattern trips its ReDoS rule.
@@ -1069,36 +1121,7 @@ if not rerun_skipped:
                 "code": "re-run budget exhausted before this row ran — nothing was verified here",
             })
             continue
-        try:
-            # `-o pipefail` is load-bearing, not hygiene. A shell pipeline reports the LAST
-            # command's status, so `pytest | tail -1` exits 0 while pytest is failing.
-            # Output is DISCARDED, not captured. Measured on the oracle: an acceptance of
-            # `sh -c 'sleep 300 & exit 0'` held the call for its ENTIRE timeout because the
-            # parent drained a stdout pipe the backgrounded grandchild had inherited (pipe
-            # 10002ms, ignore 7ms). Nothing reads this output -- only the exit status is used.
-            code = subprocess.run(
-                ["/bin/bash", "-o", "pipefail", "-c", cmd],
-                cwd=run_cwd,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                timeout=remaining / 1000,
-            ).returncode
-            # A signal death is `returncode = -N` here and `err.status = null` in the oracle,
-            # which its `typeof === "number"` test turns into 1. Left raw, an acceptance that
-            # segfaults or is OOM-killed prints `-> exit -9` in one runtime and `-> exit 1` in
-            # the other: same verdict, different artifact, and the ledger's own output is the
-            # artifact. Verdict is unaffected either way -- both are non-zero.
-            if code < 0:
-                code = 1
-        # Same two named non-acceptance failures as the oracle's ETIMEDOUT / ENOENT branches, so a
-        # timeout or a missing /bin/bash is never printed as an ordinary `exit 1`.
-        except subprocess.TimeoutExpired:
-            code = "timed out — the re-run budget ran out while this acceptance was running"
-        except FileNotFoundError:
-            code = "cannot run /bin/bash — the ledger re-run requires it (see SECURITY.md)"
-        except OSError:
-            code = 1
+        code = run_acceptance(cmd, run_cwd, remaining)
         (reran if code == 0 else repro_failed).append({"unit": r["unit"], "cmd": cmd, "code": code})
 
 print(f"agents-discipline: {path}")

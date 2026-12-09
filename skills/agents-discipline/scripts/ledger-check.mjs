@@ -15,9 +15,10 @@
  *   2  not a ledger (no header, no rows, or unparseable)
  */
 import * as fs from "node:fs";
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import * as nodePath from "node:path";
+import { fileURLToPath } from "node:url";
 import { readStableRegularFile, writeAtomic } from "./lib/gates.mjs";
 const { resolve } = nodePath;
 // why: the same runner vocabulary as a word set — a regex alternation of shell names trips the
@@ -699,6 +700,38 @@ if (!rerunSkipped && (!Number.isFinite(rerunBudgetMs) || rerunBudgetMs < 1)) {
   fail(2, `agents-discipline: AGENTS_DISCIPLINE_RERUN_BUDGET_MS must be a positive number of milliseconds, got ${JSON.stringify(rerunBudgetRaw)}`);
 }
 const rerunDeadline = Date.now() + rerunBudgetMs;
+// The acceptance command used to be re-run under /bin/bash. It is now re-run through cmdrun (lib/cmdrun.mjs), the JS twin of the cmdrun the Python checker uses. why it was dropped: /bin/bash is missing on Windows and NixOS. cmdrun reads one JSON request on stdin and answers with one JSON line on stdout, so no shell string is built here.
+// pipefail is built in: a pipeline returns the last non-zero stage status, so `pytest | tail -1` still fails when pytest fails. Ledger mode discards stdout and stderr (only the exit status is used), and the supervisor kills the whole process group.
+const CMDRUN = fileURLToPath(new URL("./lib/cmdrun.mjs", import.meta.url));
+
+// Maps the one-line cmdrun answer to the code of a row: 0 passes, any other value fails the row with its reason.
+// The outer call gets a safety timeout of timeout_ms + 15000 ms; when it fires, the code is the same timed-out text.
+function runAcceptance(cmd, cwd, remainingMs) {
+  const timeoutMs = Math.min(86400000, Math.max(1, Math.ceil(remainingMs)));
+  const timedOut = "timed out — the re-run budget ran out while this acceptance was running";
+  const result = spawnSync(process.execPath, [CMDRUN], {
+    input: JSON.stringify({ command: cmd, cwd, mode: "ledger", timeout_ms: timeoutMs }),
+    encoding: "utf8",
+    windowsHide: true,
+    timeout: timeoutMs + 15000,
+    stdio: ["pipe", "pipe", "ignore"],
+  });
+  if (result.error) {
+    return result.error.code === "ETIMEDOUT" ? timedOut : "cannot run cmdrun — " + result.error.message;
+  }
+  const lines = String(result.stdout ?? "").trim().split("\n");
+  let answer = null;
+  if (lines.length === 1) {
+    try { answer = JSON.parse(lines[0]); } catch { answer = null; }
+  }
+  if (answer === null || typeof answer !== "object") return "cmdrun gave no valid answer";
+  if (answer.timed_out === true) return timedOut;
+  if (answer.refused === true) return "refused by cmdrun: " + answer.reason;
+  if (answer.bad_request === true || answer.internal_error === true) return "cmdrun: " + answer.reason;
+  if (Number.isInteger(answer.status)) return answer.status < 0 ? 1 : answer.status;
+  return "cmdrun gave no valid answer";
+}
+
 if (!rerunSkipped) {
   for (const r of rows.filter((x) => x.status === "verified")) {
     // The no-op scan runs over EVERY code span, BEFORE extraction, because `acceptanceCommand`
@@ -757,34 +790,8 @@ if (!rerunSkipped) {
       reproFailed.push({ unit: r.unit, cmd, code: "re-run budget exhausted before this row ran — nothing was verified here" });
       continue;
     }
-    let code = null;
-    try {
-      // `set -o pipefail` is load-bearing, not hygiene. A shell pipeline reports the LAST
-      // command's status, so `pytest | tail -1` exits 0 while pytest is failing — caught in
-      // this checker's own fixtures, where exactly that string returned exit 0. Without this
-      // line the re-run is defeated by one pipe, which is the cheapest cheat in the file.
-      // why: same shell, same pipefail, same command string, passed as argv instead of a template
-      // string — the publish gate's static scanner flags interpolation into a shell string.
-      // stdio "ignore", not "pipe". Measured: an acceptance of `sh -c 'sleep 300 & exit 0'`
-      // held this call for its ENTIRE timeout even though the direct child exited at once --
-      // execFileSync drains the stdout pipe, and the backgrounded grandchild inherited and
-      // held it. Isolated side by side: pipe 10002ms, ignore 7ms. Nothing read this output
-      // (only the exit status is used), so the pipe bought nothing and cost a hang. It also
-      // retires the maxBuffer failure mode, where a chatty-but-passing command overflowed the
-      // default 1 MiB and was reported as a FAILED acceptance, indistinguishable from a real
-      // failure.
-      execFileSync("/bin/bash", ["-o", "pipefail", "-c", cmd], { cwd: runCwd, stdio: "ignore", timeout: remaining });
-      code = 0;
-    } catch (err) {
-      // Name the two failures that are NOT the acceptance failing: a timeout (the budget ran out
-      // mid-command) and a missing /bin/bash (Windows, NixOS). Both used to print `exit 1`,
-      // indistinguishable from a real test failure. Verdict unchanged: both still fail the row.
-      code = err.code === "ETIMEDOUT"
-        ? "timed out — the re-run budget ran out while this acceptance was running"
-        : err.code === "ENOENT"
-          ? "cannot run /bin/bash — the ledger re-run requires it (see SECURITY.md)"
-          : typeof err.status === "number" ? err.status : 1;
-    }
+    // The acceptance runs through cmdrun; see runAcceptance above for the answer mapping and the why.
+    const code = runAcceptance(cmd, runCwd, remaining);
     (code === 0 ? reran : reproFailed).push({ unit: r.unit, cmd, code });
   }
 }
