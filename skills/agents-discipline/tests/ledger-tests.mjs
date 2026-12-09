@@ -409,8 +409,9 @@ const cases = [
     // word list. `test -f x`, `[ -f x ]` and `ls x` all EXIT 1 when the thing is missing --
     // weak checks, not tautologies. Two successive versions of this scan flagged them, the
     // second one commit after the first was justified with "a check that reddens honest
-    // ledgers is a check someone eventually deletes". Paths are absolute so the verdict does
-    // not depend on where the runner resolved its working directory.
+    // ledgers is a check someone eventually deletes". The file the rows name is the ledger copy
+    // itself, relative to the ledger's own directory, which is the checker's re-run cwd, so the verdict does
+    // not depend on the host: rows 1 and 6 used /etc/hosts, which Windows lacks (CI run 48206089850, exit 1).
     name: "weak-but-real checks are not no-ops",
     file: "tests/fixtures/weak-but-real-acceptance.md",
     want: 0,
