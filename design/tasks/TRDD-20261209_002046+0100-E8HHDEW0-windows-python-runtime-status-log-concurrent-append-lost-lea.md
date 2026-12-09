@@ -4,7 +4,7 @@ title: Windows python runtime status log concurrent append lost leaf-3 started o
 column: backburner
 status: tasked
 created: 2026-12-09T00:20:46+0100
-updated: 2026-12-09T01:10:49+0100
+updated: 2026-12-09T02:25:17+0100
 current-owner: main-agent@agents-discipline
 created-by: main-agent@agents-discipline
 task-type: bugfix
@@ -31,3 +31,4 @@ Code reading (run 48184455690 is finished; nothing was run to test this): the fa
 RERUN RESULT: attempt 2 of run 48184455690 (same sha ad4f0d0, jobs rerun with --failed) passed windows-latest node 20, so the status-log row failed once and passed on the rerun. Treated as a one-off with no cause shown. No lock fix applied: neither the append-overwrite reading nor the identity-check reading is supported, and a pass is not a fix. The card stays at backburner on purpose: it is not blocking, since the row passes on the same code; if the row fails again, print the three processes' exit codes and stderr first, then choose.
 SAMPLE: the status-log row failed in 1 of 2 runs of the same sha (attempt 1 failed, attempt 2 passed). TRIGGER to leave backburner: the next red windows-latest node 20 cell that names this row; then first print the three processes' exit codes and stderr (no diagnostic print is added now: one failure and one pass do not justify code that exists only to explain it).
 SAMPLE UPDATE: windows-latest node 20 passed in run 48192647820 (sha 0bcd301) as well: failed in 1 of 4 observed runs (attempt 1 of run 48184455690 failed; run 48183004401, attempt 2 and run 48192647820 passed). Also, the clause above that says Node uses the OS append flag is a belief, not checked.
+SAMPLE UPDATE 2 (2026-12-09): the row failed AGAIN: CI run 48194189119 (sha c734417, a card-only commit), windows-latest node 24, line 1176 of reports_dev/win-ledger-rows/48194189119-147929526852.log: FAIL status log: appends, and appends survive concurrency. So it is not node 20 only and not tied to the code of one commit. Observed runs of this row on Windows: 48183004401 pass, 48184455690 attempt 1 fail and attempt 2 pass, 48192647820 pass, 48194189119 fail, 48203212720 pass (4 Windows jobs, none named this row); 2 failures in 6 observed runs, never in the same job twice. Which runtime step failed in 48194189119 is not read yet. The card's own plan was to print the three processes' exit codes and stderr when the row failed again; that trigger is met in substance (the second failure, a different node version), so a diagnostic-only change to tests/run-tests.mjs was made: on a missing line the failure message now carries each process's exit code and output. No fix to the append code is applied. Card stays backburner until that message shows a cause.
