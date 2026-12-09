@@ -186,6 +186,11 @@ rows.push(
   { name: "var: no word-splitting or globbing of the result (${})", cmd: "echo ${SPACED}", env: { SPACED: "z w" }, wantStdout: "z w\n" },
   { name: "var: prefix assignment reaches the child env", cmd: `VAR=hi ${PYBIN} -c "import os;print(os.environ.get('VAR',''))"`, env: withPath(), wantStdout: "hi\n", timeout_ms: 2000 },
   { name: "var: prefix assignment does not leak to the next command", cmd: `VAR=first ${PYBIN} -c "import os;print(os.environ.get('VAR',''))" && ${PYBIN} -c "import os;print(os.environ.get('VAR','second'))"`, env: withPath(), wantStdout: "first\nsecond\n", timeout_ms: 3000 },
+  // TRDD-3JLXQ42U: on Windows CI an awk acceptance saw {print;} as print;. Python's own argv parser
+  // replaces awk here, and the row runs through BOTH twins (cmdrun.py and cmdrun.mjs), so a red cell
+  // names the twin that drops the braces; green on both shows the braces reach a native Python child
+  // through both twins (that awk was the one dropping them is inferred, not shown; MSYS leg is a follow-up).
+  { name: "quote: a single-quoted {print;} argument reaches a native child with its braces (TRDD-3JLXQ42U)", cmd: `${PYBIN} -c "import sys; print(sys.argv[1])" '{print;}'`, env: withPath(), wantStdout: "{print;}\n", timeout_ms: 3000 },
 );
 
 // 4. Pipelines + pipefail. Builtins are refused as pipeline stages, so the

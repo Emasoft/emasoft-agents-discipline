@@ -1235,6 +1235,16 @@ def _run_tests(d):
            {"status": a.get("status"), "timed_out": a.get("timed_out"),
             "stdout_len": len(a.get("stdout", "")), "stderr_len": len(a.get("stderr", ""))})
 
+    # -- F9b (TRDD-3JLXQ42U): a single-quoted {print;} argument reaches a native child with its braces.
+    # Why: on Windows CI an awk acceptance saw the program as print; (run 48210033890) and it is not shown
+    # whether cmdrun or the runner awk dropped the braces. This row uses Python's own argv parser instead
+    # of awk: green shows cmdrun passes the braces to a native Python child (that awk then dropped them
+    # is inferred, not shown; an MSYS-tool leg is a follow-up); red means cmdrun drops them, a real defect.
+    a = run(f"{PY} -c \"import sys; print(sys.argv[1])\" '{{print;}}'", d, mode="gate", timeout_ms=8000)
+    report(a.get("status") == 0 and a.get("stdout", "").strip() == "{print;}",
+           "F9b: a single-quoted {print;} argument reaches a native child with its braces (TRDD-3JLXQ42U)",
+           {"status": a.get("status"), "stdout": a.get("stdout"), "stderr": a.get("stderr")})
+
     # -- F10: env target detection handles '--', attached '-uNAME', '-S STRING' (split into
     # words), and combined short-flag clusters -- all four used to run bash unrefused.
     for _cmd in ("env -- bash -c true", "env -uX bash -c true",
