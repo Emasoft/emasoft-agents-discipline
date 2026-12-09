@@ -4,7 +4,7 @@ title: Windows python runtime status log concurrent append lost leaf-3 started o
 column: backburner
 status: tasked
 created: 2026-12-09T00:20:46+0100
-updated: 2026-12-09T02:42:10+0100
+updated: 2026-12-09T04:09:54+0100
 current-owner: main-agent@agents-discipline
 created-by: main-agent@agents-discipline
 task-type: bugfix
@@ -33,3 +33,7 @@ SAMPLE: the status-log row failed in 1 of 2 runs of the same sha (attempt 1 fail
 SAMPLE UPDATE: windows-latest node 20 passed in run 48192647820 (sha 0bcd301) as well: failed in 1 of 4 observed runs (attempt 1 of run 48184455690 failed; run 48183004401, attempt 2 and run 48192647820 passed). Also, the clause above that says Node uses the OS append flag is a belief, not checked.
 SAMPLE UPDATE 2 (2026-12-09): the row failed AGAIN: CI run 48194189119 (sha c734417, a card-only commit), windows-latest node 24, line 1176 of reports_dev/win-ledger-rows/48194189119-147929526852.log: FAIL status log: appends, and appends survive concurrency. So it is not node 20 only and not tied to the code of one commit. Observed runs of this row on Windows: 48183004401 pass, 48184455690 attempt 1 fail and attempt 2 pass, 48192647820 pass, 48194189119 fail, 48203212720 pass (4 Windows jobs, none named this row); 2 failures in 6 observed runs, never in the same job twice. Which runtime step failed in 48194189119 is not read yet. The card's own plan was to print the three processes' exit codes and stderr when the row failed again; that trigger is met in substance (the second failure, a different node version), so a diagnostic-only change to tests/run-tests.mjs was made: on a missing line the failure message now carries each process's exit code and output. No fix to the append code is applied. Card stays backburner until that message shows a cause.
 SAMPLE UPDATE 3 and recount (2026-12-09): run 48206089850 (sha dd9a2c8, the first run with the exit-code diagnostic) printed 'ok status log: appends, and appends survive concurrency' in all four Windows job logs (read). The unit of the earlier count was wrong: it mixed runs and attempts. Counted as attempts: 2 failed of 7 observed (48183004401 pass; 48184455690 attempt 1 fail, attempt 2 pass; 48192647820 pass; 48194189119 fail; 48203212720 pass; 48206089850 pass). Still no cause shown: the diagnostic exists but the row has not failed since it was added. The trigger of this card was written for node 20; the agent widened it to the node 24 failure as a conscious reading. The card stays backburner.
+
+## SAMPLE UPDATE (2026-12-09)
+
+ANOTHER FAILURE: run 48217715159 (sha 0eb9d37) Windows node 24, row 'status log: appends, and appends survive concurrency' failed (log reports_dev/win-ledger-rows/48217715159-148009717075.log lines 1219-1226): leaf-1 and leaf-2 exited 0 with 'appended to ...status.log' output, the log shows 'leaf-1 started' and 'leaf-2 started' and then an empty line, 18/19 passed. The other three Windows node jobs and the Windows cmdrun suite were green in the same run. This run added no code near that row (the only code change since a92e330 is the two F9b probe rows). The earlier tally on this card is not recounted here. A rerun of the failed job was started (attempt 2); its result goes on this card.
