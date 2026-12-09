@@ -4,7 +4,7 @@ title: cmdrun F9 wall-clock row failed once on macOS node 16 at 1.69s against a 
 column: backburner
 status: tasked
 created: 2026-12-09T02:22:54+0100
-updated: 2026-12-09T03:21:37+0100
+updated: 2026-12-09T03:40:17+0100
 current-owner: main-agent@agents-discipline
 created-by: main-agent@agents-discipline
 task-type: bugfix
@@ -32,3 +32,7 @@ SAMPLE UPDATE 2 and DECISION (2026-12-09): the row failed a SECOND time: CI run 
 ## SAMPLE UPDATE 3 (2026-12-09)
 
 WITHDRAWN: the 'far below the 64 MiB-era 124 behaviour' claim in the first paragraph was never verified; ignore it. The title says 'failed once' but the row failed twice (1.69 s, 1.53 s, both macOS, status 0, timed_out false). Cause still NOT shown; runner load is only the suspect. The only passing reading seen: 2.94 s in a local full-suite run (npm-test-prepush6.log line 779), already above the old 1.5 s bound, so the old bound was fragile locally too. The code comment in cmdrun_tests.py now says the same (cause not shown, 5.0 s is a guess, revert if a run fails above 5.0 s).
+
+## SAMPLE UPDATE 4 (2026-12-09)
+
+Passing F9 readings now on record, same row, run 48212607608 (sha 2e2822e, 5.0 s bound): macOS cmdrun unit suite 0.67 s (reports_dev/win-ledger-rows/48212607608-a2-147998196308.log line 363, 100 PASS / 0 FAIL; the log is stamped in the attempt-1 window, the job was carried into attempt 2), Windows node 20 0.59 s, local macOS full-suite run 2.94 s. Failing readings on macOS: 1.69 s and 1.53 s. So passing readings on one macOS CI runner type span at least 0.67 s to the 1.5-1.7 s failures, and the local run sat at 2.94 s; the spread is wide and its cause is still not shown.
