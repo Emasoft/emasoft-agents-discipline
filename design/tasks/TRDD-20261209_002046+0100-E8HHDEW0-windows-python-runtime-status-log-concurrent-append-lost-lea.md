@@ -4,7 +4,7 @@ title: Windows python runtime status log concurrent append lost leaf-3 started o
 column: backburner
 status: tasked
 created: 2026-12-09T00:20:46+0100
-updated: 2026-12-09T00:55:28+0100
+updated: 2026-12-09T01:10:49+0100
 current-owner: main-agent@agents-discipline
 created-by: main-agent@agents-discipline
 task-type: bugfix
@@ -30,3 +30,4 @@ Seen once: run 48184455690 (ad4f0d0), windows-latest node 20, test:port step, te
 Code reading (run 48184455690 is finished; nothing was run to test this): the failing test is tests/run-tests.mjs lines 359-372; it starts three gate_check.py --log processes at once and checks only the file text, not exit codes. The python append is append_status in scripts/lib/gates.py lines 2128-2177: it opens with os.O_WRONLY|os.O_APPEND|os.O_CREAT and takes NO file lock (update_dispatch in lib/dispatch.py does use with_file_lock). HYPOTHESIS, not measured: on Windows CPython's O_APPEND is the C runtime's emulation (seek to end, then write), not the OS append-data flag, so three processes writing at once can overwrite each other; Node uses the OS flag, which would explain why the node step passed. A second possible cause is the identity check after open raising OSError for one process (its exit code was never seen). Two readings fit one failure and one earlier pass; neither is shown. Next step to settle it: run the three-process case on Windows with exit codes and stderr printed, or rerun the failed job once for a second observation. Candidate fix, not applied: wrap the append in with_file_lock.
 RERUN RESULT: attempt 2 of run 48184455690 (same sha ad4f0d0, jobs rerun with --failed) passed windows-latest node 20, so the status-log row failed once and passed on the rerun. Treated as a one-off with no cause shown. No lock fix applied: neither the append-overwrite reading nor the identity-check reading is supported, and a pass is not a fix. The card stays at backburner on purpose: it is not blocking, since the row passes on the same code; if the row fails again, print the three processes' exit codes and stderr first, then choose.
 SAMPLE: the status-log row failed in 1 of 2 runs of the same sha (attempt 1 failed, attempt 2 passed). TRIGGER to leave backburner: the next red windows-latest node 20 cell that names this row; then first print the three processes' exit codes and stderr (no diagnostic print is added now: one failure and one pass do not justify code that exists only to explain it).
+SAMPLE UPDATE: windows-latest node 20 passed in run 48192647820 (sha 0bcd301) as well: failed 1 of 3 runs. Also, the clause above that says Node uses the OS append flag is a belief, not checked.
