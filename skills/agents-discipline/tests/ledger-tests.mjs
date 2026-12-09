@@ -701,9 +701,9 @@ const cases = [
     // Guards the named-timeout fix (d1011f0): a re-run that is genuinely IN FLIGHT when the
     // budget runs out used to print bare `exit 1`, indistinguishable from a real acceptance
     // failure -- unlike the case above, where the row never starts at all. A 300ms budget on
-    // a `setTimeout(1000)` acceptance starts with `remaining > 0` (so it takes the execFileSync path,
-    // not the pre-check above) and is killed mid-run by the child's own `timeout` option,
-    // which is what raises Node's ETIMEDOUT / Python's TimeoutExpired this case pins.
+    // a `setTimeout(1000)` acceptance starts with `remaining > 0` (so it reaches cmdrun with a short timeout_ms,
+    // not the pre-check above) and is killed mid-run by cmdrun's own timeout, which comes back as
+    // `timed_out: true` in cmdrun's answer and is what this case pins.
     name: "an acceptance that sleeps past a small re-run budget is named 'timed out'",
     file: "tests/fixtures/timeout-budget.md",
     rerun: true,
@@ -1211,7 +1211,7 @@ const cases = [
     artifacts: ["reports/signal-1.txt"],
     want: 1,
     expect: ["ACCEPTANCE DID NOT REPRODUCE", process.platform === "win32" ? "-> exit 1" : "-> exit 137"],
-    reject: ["exit -9"],
+    // No reject entry: the old "exit -9" guard cannot fail any more, because cmdrun reports a signal death as 137 (POSIX) and the checkers map a negative status to 1.
   },
   {
     // Regression for the receipt guard added alongside 73b386b's `&` fix: that commit re-read
