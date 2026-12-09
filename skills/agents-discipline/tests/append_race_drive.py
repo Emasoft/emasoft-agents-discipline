@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # E8 append race driver (CI measurement probe). Counts lines lost when NPROC processes append to one file.
-# Usage: python tests/append_race_drive.py [REPEAT]. CI probe for TRDD-E8HHDEW0 (Windows lost write); NOT part of npm test.
+# Usage: python tests/append_race_drive.py [REPEAT]. CI probe for TRDD-E8HHDEW0 (Windows lost write); NOT part of npm test. LEG5 (win32 only) is report only. SUMMARY lines give per-leg lost totals.
 # Legs: 1 raw python os.write, 2 raw node fs.writeSync, 3 gate_check.py --log, 4 mixed python and node per process.
 # Each child waits for a GO file, created after all children are started, so the writes overlap.
 # Matching uses digit boundaries so that p0-l1 does not match inside p0-l10.
@@ -53,6 +53,48 @@ const n = Number(process.env.E8_N);
 const fd = fs.openSync(p, "a");
 for (let j = 0; j < n; j++) { fs.writeSync(fd, "p" + i + "-l" + j + String.fromCharCode(10)); }
 fs.closeSync(fd);
+"""
+
+RAW_WIN_APPEND = """
+import ctypes, msvcrt, os, sys, time
+from ctypes import wintypes
+t0 = time.time()
+while not os.path.exists(os.environ["E8_GO"]):
+    if time.time() - t0 > 60:
+        sys.exit(3)
+    time.sleep(0.001)
+p = os.environ["E8_PATH"]
+i = os.environ["E8_I"]
+n = int(os.environ["E8_N"])
+k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+create = k32.CreateFileW
+create.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+create.restype = wintypes.HANDLE
+close_handle = k32.CloseHandle
+close_handle.argtypes = [wintypes.HANDLE]
+close_handle.restype = wintypes.BOOL
+handle = create(p, 0x4 | 0x80 | 0x100 | 0x100000, 7, None, 4, 0x80, None)
+if handle is None or handle == ctypes.c_void_p(-1).value:
+    raise ctypes.WinError(ctypes.get_last_error())
+try:
+    fd = msvcrt.open_osfhandle(handle, 0)
+except BaseException:
+    close_handle(handle)
+    raise
+for j in range(n):
+    os.write(fd, ("p" + i + "-l" + str(j) + chr(10)).encode())
+try:
+    os.fstat(fd)
+    st = "ok"
+except Exception as exc:
+    st = "ERR " + repr(exc)
+try:
+    os.fsync(fd)
+    sy = "ok"
+except Exception as exc:
+    sy = "ERR " + repr(exc)
+print("LEG5 child " + i + " fstat=" + st + " fsync=" + sy, flush=True)
+os.close(fd)
 """
 
 GATE_WORKER = """
@@ -149,23 +191,25 @@ def leg_gate(base, alt):
 
 def read_found(path):
     try:
-        with open(path, "r", encoding="utf-8", errors="replace") as fh:
-            text = fh.read()
+        with open(path, "rb") as fh:
+            raw = fh.read()
     except FileNotFoundError:
-        text = ""
+        raw = b""
+    text = raw.decode("utf-8", errors="replace")
     found = set()
     for m in LINE_RE.finditer(text):
         found.add((int(m.group(1)), int(m.group(2))))
-    return found
+    return found, raw.count(b"\r")
 
 
 def run_one(num, name, fn):
     base = tempfile.mkdtemp(prefix="e8-leg" + str(num) + "-")
     try:
         rcs, path = fn(base)
-        missing = sorted(EXPECTED - read_found(path))
+        found, crs = read_found(path)
+        missing = sorted(EXPECTED - found)
         nonzero = [rc for rc in rcs if rc != 0]
-        print("LEG" + str(num) + " " + name + " lost=" + str(len(missing)) + "/" + str(TOTAL) + " exit_codes=" + str(nonzero), flush=True)
+        print("LEG" + str(num) + " " + name + " lost=" + str(len(missing)) + "/" + str(TOTAL) + " exit_codes=" + str(nonzero) + " cr=" + str(crs), flush=True)
         if missing:
             print("LEG" + str(num) + " missing " + str(missing), flush=True)
         return len(missing), nonzero
@@ -184,15 +228,24 @@ def main():
         (3, "gate-python", lambda base: leg_gate(base, False)),
         (4, "gate-mixed", lambda base: leg_gate(base, True)),
     ]
+    if sys.platform == "win32":
+        legs.append((5, "append-handle", lambda base: leg_raw(base, [PY, "-c", RAW_WIN_APPEND])))
+    totals = {num: 0 for num, _, _ in legs}
     ok = True
     for k in range(repeat):
         print("RUN " + str(k + 1) + "/" + str(repeat), flush=True)
         for num, name, fn in legs:
             lost, nonzero = run_one(num, name, fn)
+            if lost is not None:
+                totals[num] += lost
             if lost is None or nonzero:
                 ok = False
             elif num in (3, 4) and lost > 0:
                 ok = False
+        if sys.platform != "win32":
+            print("LEG5 skipped (not win32)", flush=True)
+    for num, name, _ in legs:
+        print("SUMMARY LEG" + str(num) + " " + name + " lost_total=" + str(totals[num]) + "/" + str(TOTAL * repeat), flush=True)
     print("RESULT " + ("PASS" if ok else "FAIL"), flush=True)
     return 0 if ok else 1
 
