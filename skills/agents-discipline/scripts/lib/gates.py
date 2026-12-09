@@ -2125,6 +2125,37 @@ def with_file_lock(root, target, fn, timeout_ms=30000):
                     break
 
 
+# win32 only. A Python os.open(O_APPEND) descriptor loses lines when several processes append at
+# once. Believed cause, NOT verified in the CRT source: the CRT seeks to the end before each write,
+# and that seek-then-write is not atomic. Measured on windows-latest (TRDD-E8HHDEW0, run 48227214005,
+# 20 passes of 6 processes x 15 lines): 122 of 1800 lines lost with raw os.open O_APPEND, 0 of 1800
+# with this append-only CreateFileW handle wrapped by msvcrt.open_osfhandle(handle, 0).
+# DEVIATION from the oracle, Python and win32 only: gates.mjs appendStatus keeps Node's append open;
+# a raw Node append (probe LEG2) lost nothing (0 of 1800), appendStatus itself was not measured alone.
+# Share mode 7 includes FILE_SHARE_DELETE, believed (not checked) to match libuv and to differ from
+# the CRT default; only str paths reach this helper; see TRDD-E8HHDEW0.
+def _open_append_only_win32(path):
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    create = kernel32.CreateFileW
+    create.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
+                       wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+    create.restype = wintypes.HANDLE
+    close_handle = kernel32.CloseHandle
+    close_handle.argtypes = [wintypes.HANDLE]
+    close_handle.restype = wintypes.BOOL
+    handle = create(path, 0x4 | 0x80 | 0x100 | 0x100000, 7, None, 4, 0x80, None)
+    if handle is None or handle == ctypes.c_void_p(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        return msvcrt.open_osfhandle(handle, 0)
+    except BaseException:
+        close_handle(handle)
+        raise
+
+
 def append_status(root, scope, line):
     path = status_log_path(root, scope)
     _assert_safe_state_path(root, path)
@@ -2149,8 +2180,11 @@ def append_status(root, scope, line):
         # comparison below IS the check the secondary descriptor exists to approximate. The
         # POSIX branch the oracle actually runs does exactly this, too.
         no_follow = 0 if sys.platform == "win32" else getattr(os, "O_NOFOLLOW", 0)
-        fd = node_call("open", os.open, path, os.O_WRONLY | os.O_APPEND | os.O_CREAT
-                        | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0) | no_follow, 0o600)
+        if sys.platform == "win32":
+            fd = node_call("open", _open_append_only_win32, path)
+        else:
+            fd = node_call("open", os.open, path, os.O_WRONLY | os.O_APPEND | os.O_CREAT
+                           | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0) | no_follow, 0o600)
         opened = node_call("fstat", os.fstat, fd)
         named = node_call("lstat", os.lstat, path)
         # The NAMED entry's own type/link failure carries assertRegularSingleLink's message, not
