@@ -5,7 +5,7 @@ Created: 2020-01-01T00:00:00+0000
 
 | # | Unit | Files (mine) | Worker | Acceptance | Status |
 |---|------|--------------|--------|------------|--------|
-| 1 | mid-run-edit | app/a.py | worker-1 | `tee -a mid-run-edit.md <<< appended >/dev/null` | verified |
+| 1 | mid-run-edit | app/a.py | worker-1 | `node -e "require('fs').appendFileSync('mid-run-edit.md','appended\n')"` | verified |
 
 ## Evidence
 

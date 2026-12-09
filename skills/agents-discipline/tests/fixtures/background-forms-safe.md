@@ -5,7 +5,7 @@ Created: 2020-01-01T00:00:00+0000
 
 | # | Unit | Files (mine) | Worker | Acceptance | Status |
 |---|------|--------------|--------|------------|--------|
-| 1 | background-forms-safe | app/a.py | worker-1 | `node -e "process.exit(0)" 2>&1 >&2 &>/dev/null` | verified |
+| 1 | background-forms-safe | app/a.py | worker-1 | `node -e "process.exit(0)" 2>&1 >&2` | verified |
 
 ## Evidence
 

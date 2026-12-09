@@ -4,7 +4,7 @@
  * Usage: node tests/ledger-tests.mjs
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, symlinkSync, chmodSync, statSync } from "node:fs";
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, symlinkSync, chmodSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, dirname, join, basename } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,19 +43,7 @@ function report(ok, name, detail) {
 // vulnerable to the very normalization pass it exists to catch.
 const FS = String.fromCharCode(0x1c);
 
-// `|&` needs bash >= 4.0. `ledger-check.mjs` hardcodes the literal path `/bin/bash` to run every
-// acceptance (`execFileSync("/bin/bash", ...)`), and on macOS that path is Apple's own build,
-// frozen at 3.2 for GPLv3 avoidance and never updated -- a permanent platform gap, not a defect
-// of this machine. Probe the EXACT binary the checker invokes, not whatever `bash` resolves to
-// on PATH, or this probe could pass on a machine where the checker itself still cannot.
-let bashSupportsPipeAmp = false;
-try {
-  execFileSync("/bin/bash", ["-c", "true |& cat >/dev/null"], { stdio: "ignore" });
-  bashSupportsPipeAmp = true;
-} catch { /* /bin/bash here predates 4.0 and cannot parse `|&` at all */ }
-
-// TRDD-6XRW2V75: ledger-check.mjs runs every acceptance through the literal path /bin/bash, which win32 does not have. Rows marked needsBinBash are skipped only on that platform.
-const noBinBash = process.platform === "win32" && !existsSync("/bin/bash");
+// `|&` is not probed against a shell: the ledger re-run goes through cmdrun, which refuses `|&` on every platform (see the `|&` row below).
 
 const cases = [
   { name: "template (incomplete)", file: "templates/DELEGATION.md", want: 1 },
@@ -400,7 +388,6 @@ const cases = [
     // the pad into an ordinary space and the command exits 0, filing the row under `re-ran`
     // where it prints nothing at all, so every expect line reds.
     name: "U+001C in an acceptance is whitespace to Python and not to node, at all three ALWAYS_TRUE sites",
-    needsBinBash: true,
     file: "tests/fixtures/noop-pad-divergence.md",
     want: 1,
     rerun: true,
@@ -425,7 +412,6 @@ const cases = [
     // ledgers is a check someone eventually deletes". Paths are absolute so the verdict does
     // not depend on where the runner resolved its working directory.
     name: "weak-but-real checks are not no-ops",
-    needsBinBash: true,
     file: "tests/fixtures/weak-but-real-acceptance.md",
     want: 0,
     rerun: true,
@@ -462,7 +448,6 @@ const cases = [
     // must NOT also reject `echo ok && <real verifier>` -- that is a legitimate command,
     // and rejecting it reddens honest ledgers until someone deletes the check.
     name: "echo chained to a real check is not a no-op",
-    needsBinBash: true,
     file: "tests/fixtures/chained-acceptance.md",
     want: 0,
     rerun: true,
@@ -705,7 +690,6 @@ const cases = [
     // the clock certainly advanced past the deadline. Nothing sleeps, so the suite stays
     // fast and leaves no process behind.
     name: "an exhausted re-run budget fails the row, never skips it",
-    needsBinBash: true,
     file: "tests/fixtures/budget-two-rows.md",
     rerun: true,
     artifacts: ["reports/budget-1.txt", "reports/budget-2.txt"],
@@ -721,7 +705,6 @@ const cases = [
     // not the pre-check above) and is killed mid-run by the child's own `timeout` option,
     // which is what raises Node's ETIMEDOUT / Python's TimeoutExpired this case pins.
     name: "an acceptance that sleeps past a small re-run budget is named 'timed out'",
-    needsBinBash: true,
     file: "tests/fixtures/timeout-budget.md",
     rerun: true,
     artifacts: ["reports/timeout-1.txt"],
@@ -752,7 +735,6 @@ const cases = [
     // measured identical on both runtimes: 16 ms is under a node startup, so row 1 dies on
     // its own timeout and row 2 on the exhausted budget.
     name: "a hex budget JavaScript accepts is accepted by every runtime",
-    needsBinBash: true,
     file: "tests/fixtures/budget-two-rows.md",
     rerun: true,
     artifacts: ["reports/budget-1.txt", "reports/budget-2.txt"],
@@ -770,7 +752,6 @@ const cases = [
     // exactly that. The fix is the name, not another case.)
     // 15 ms is under a node startup, so row 1 dies on its own timeout and row 2 on the budget.
     name: "an octal budget JavaScript accepts is accepted by every runtime",
-    needsBinBash: true,
     file: "tests/fixtures/budget-two-rows.md",
     rerun: true,
     artifacts: ["reports/budget-1.txt", "reports/budget-2.txt"],
@@ -1219,18 +1200,17 @@ const cases = [
     reject: ["older than the ledger"],
   },
   {
-    // Node reports a signal death as `status: null`, which the oracle's `typeof === "number"`
-    // test renders as `exit 1`; Python reports it as returncode -9. Same verdict, different
-    // line — and the ledger's own printed output is the artifact a human reads, so a row that
-    // segfaults or is OOM-killed must not describe itself two ways depending on which
-    // implementation ran.
+    // The acceptance is now a node child that kills itself with SIGKILL. Both cmdrun twins reported a
+    // signal death as 137 on macOS (probed there only; Linux is settled by the ubuntu CI cell, and the
+    // win32 value `exit 1` is an unmeasured guess that the Windows CI cell will confirm or refute),
+    // so this row renders the same in every runtime: a row that segfaults or is OOM-killed must not
+    // describe itself two ways depending on which implementation ran.
     name: "a signal-killed acceptance renders the same in every runtime",
-    needsBinBash: true,
     file: "tests/fixtures/signal-killed-acceptance.md",
     rerun: true,
     artifacts: ["reports/signal-1.txt"],
     want: 1,
-    expect: ["ACCEPTANCE DID NOT REPRODUCE", "$ kill -9 $$ -> exit 1"],
+    expect: ["ACCEPTANCE DID NOT REPRODUCE", process.platform === "win32" ? "-> exit 1" : "-> exit 137"],
     reject: ["exit -9"],
   },
   {
@@ -1240,11 +1220,10 @@ const cases = [
     // exited 0 while silently skipping the receipt. This row's own acceptance is the mutator: it
     // appends to the ledger FILE ITSELF while the checker holds it open for the re-run, which is
     // the cheapest reproduction of "the coordinator edited DELEGATION.md while a worker's check
-    // was still running" available inside a synchronous test. `tee -a ... <<< ...` is real and
-    // non-no-op (not in ALWAYS_TRUE, no `&&`/`;`/`||`/lone `&`), so it reaches BACKGROUND_OPERATOR
-    // and CHAIN_OPERATORS honestly and passes them -- the row would otherwise be `complete`.
+    // was still running" available inside a synchronous test. The `node -e` appendFileSync call is real and
+    // non-no-op (not in ALWAYS_TRUE, no `&&`/`;`/`||`/lone `&`, and a form cmdrun accepts), so it reaches
+    // BACKGROUND_OPERATOR and CHAIN_OPERATORS honestly and passes them -- the row would otherwise be `complete`.
     name: "the ledger changing mid-run VOIDS the verdict and signs no receipt",
-    needsBinBash: true,
     file: "tests/fixtures/mid-run-edit.md",
     rerun: true,
     artifacts: ["reports/mid-run-edit-1.txt"],
@@ -1262,28 +1241,27 @@ const cases = [
     // FILE, never to stdout, so asserting its absence from `out` above was vacuous: it always
     // passed, receipt or no receipt. Read the file the acceptance actually mutated (the tmp
     // `target`, not the tracked fixture) and check both halves for real: the mutator's own edit
-    // ("appended", written by the fixture's `tee -a ... <<< appended`) must have landed --
+    // ("appended", written by the fixture's `node -e` appendFileSync call) must have landed --
     // otherwise this case would prove nothing changed at all -- and the receipt marker must be
     // absent, which is the fact `reject` above cannot see.
     fileAfter: {
       // The bare word "appended" is VACUOUS: it already sits in the fixture's own Acceptance
-      // cell (`<<< appended >/dev/null`), so this assertion would pass even if the mutator's
-      // `tee -a` never ran at all -- it is a substring of the START bytes, the very thing this
-      // case exists to prove got overwritten by a lost update. `tee -a` appends "appended\n" as
+      // cell (`appendFileSync('mid-run-edit.md','appended\n')`), so this assertion would pass even if the mutator's
+      // `node -e` never ran at all -- it is a substring of the START bytes, the very thing this
+      // case exists to prove got overwritten by a lost update. appendFileSync appends "appended\n" as
       // its OWN line at EOF, preceded by the newline that already ends the file; the cell text
-      // has "appended" flanked by spaces, never by newlines on both sides, so `\nappended\n`
+      // has "appended" flanked by a quote and a backslash, never by real newlines on both sides, so `\nappended\n`
       // is absent from the start-of-run bytes and present only once the append has landed.
       includes: ["\nappended\n"],
       excludes: ["agents-discipline-check:"],
     },
   },
   {
-    // Positive control for the SAME commit's `&` refusal, split off the `|&` half (below) so this
-    // one runs unconditionally: `2>&1`, `>&2` and `&>/dev/null` are all bash-3.2-safe (verified
-    // with `/bin/bash -c`), unlike `|&` which needs bash >= 4 and is never gated behind a probe
-    // here on purpose -- an always-run case is worth more than a needsPipeAmp-skipped one.
-    name: "the allowed & forms (2>&1, >&2, &>/dev/null) still pass BACKGROUND_OPERATOR",
-    needsBinBash: true,
+    // Positive control for the SAME commit's `&` refusal, split off the `&>` and `|&` rows (below):
+    // `2>&1` and `>&2` are accepted by BACKGROUND_OPERATOR and by cmdrun, so this row runs and passes
+    // on every platform. `&>/dev/null` and `|&` are also accepted by BACKGROUND_OPERATOR but are then
+    // refused by cmdrun, so each of those has its own row below that pins the refusal.
+    name: "the allowed & forms (2>&1, >&2) still pass BACKGROUND_OPERATOR",
     file: "tests/fixtures/background-forms-safe.md",
     rerun: true,
     artifacts: ["reports/background-safe-1.txt"],
@@ -1292,18 +1270,27 @@ const cases = [
     reject: ["acceptance backgrounds a command with"],
   },
   {
-    // `|&` alone, isolated from the always-run case above because it needs bash >= 4 to even
-    // parse -- `/bin/bash` on macOS is Apple's own build, frozen at 3.2 for GPLv3 avoidance, and
-    // cannot run this command at all. `needsPipeAmp` gates it on the EXACT binary the checker
-    // invokes (`/bin/bash`), not whatever `bash` resolves to on PATH -- see the probe above;
-    // without the gate this case would falsely fail on every Apple-shipped bash.
-    name: "the allowed & form |& still passes BACKGROUND_OPERATOR",
+    // `&>/dev/null` lives here, not in the always-run case above: BACKGROUND_OPERATOR accepts it,
+    // and the re-run is then refused by cmdrun, so this row pins that refusal.
+    name: "the allowed &> form passes BACKGROUND_OPERATOR and is then refused by cmdrun",
+    file: "tests/fixtures/background-forms-ampgt.md",
+    rerun: true,
+    artifacts: ["reports/background-ampgt-1.txt"],
+    want: 1,
+    expect: ["refused by cmdrun: '&>'"],
+    reject: ["acceptance backgrounds a command with"],
+  },
+  {
+    // `|&` alone: BACKGROUND_OPERATOR accepts it, and the re-run is then refused by cmdrun
+    // (reason `'|&'`) on every platform, so this row pins that refusal. It used to be gated on the
+    // host's /bin/bash being >= 4.0 and was skipped on macOS; with no bash in the re-run path it
+    // runs everywhere.
+    name: "the allowed & form |& passes BACKGROUND_OPERATOR and is then refused by cmdrun",
     file: "tests/fixtures/background-forms.md",
     rerun: true,
-    needsPipeAmp: true,
     artifacts: ["reports/background-1.txt"],
-    want: 0,
-    expect: ["re-ran:      1 acceptance command(s), all passed"],
+    want: 1,
+    expect: ["refused by cmdrun: '|&'"],
     reject: ["acceptance backgrounds a command with"],
   },
   {
@@ -1332,7 +1319,6 @@ const cases = [
     // read-only. The pre-write accessSync(W_OK) probe must refuse before writeAtomic ever runs,
     // so the ledger is untouched: same mode, same bytes, no receipt.
     name: "a read-only ledger (0444) gets no receipt and is left byte-for-byte unchanged",
-    needsBinBash: true,
     file: "tests/fixtures/background-forms-safe.md",
     rerun: true,
     chmodBefore: 0o444,
@@ -1351,7 +1337,6 @@ const cases = [
     // can name itself without knowing the mkdtempSync-generated temp path) while the checker
     // still holds the pre-delete bytes in memory for the re-read.
     name: "the ledger disappearing mid-run VOIDS the verdict instead of crashing",
-    needsBinBash: true,
     file: "tests/fixtures/mid-run-delete.md",
     rerun: true,
     artifacts: ["reports/mid-run-delete-1.txt"],
@@ -1367,16 +1352,6 @@ const cases = [
 ];
 
 for (const c of cases) {
-  // TRDD-6XRW2V75: win32 has no /bin/bash, and ledger-check.mjs runs every acceptance through the
-  // literal path "/bin/bash", so a row marked needsBinBash cannot run there. Skip it and print why.
-  if (c.needsBinBash && noBinBash) {
-    report(true, `${c.name} (skipped: no /bin/bash on win32; TRDD-6XRW2V75)`);
-    continue;
-  }
-  if (c.needsPipeAmp && !bashSupportsPipeAmp) {
-    report(true, `${c.name} (skipped: this machine's /bin/bash cannot run \`|&\`, e.g. Apple's frozen bash 3.2)`);
-    continue;
-  }
   // posixOnly: win32 has no group/other mode bits, and chmod there only toggles a single
   // read-only attribute -- a POSIX mode-preservation assertion has nothing to preserve there.
   if (c.posixOnly && process.platform === "win32") {
