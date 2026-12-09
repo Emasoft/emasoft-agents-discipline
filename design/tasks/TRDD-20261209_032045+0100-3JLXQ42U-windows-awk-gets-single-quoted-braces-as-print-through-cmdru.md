@@ -4,7 +4,7 @@ title: Windows awk gets single-quoted braces as print; through cmdrun, loss poin
 column: backburner
 status: tasked
 created: 2026-12-09T03:20:45+0100
-updated: 2026-12-09T04:09:53+0100
+updated: 2026-12-09T04:52:47+0100
 current-owner: main-agent@agents-discipline
 created-by: main-agent@agents-discipline
 task-type: bugfix
@@ -32,3 +32,7 @@ Probe rows committed locally as 6e9d246, NOT pushed: cmdrun_tests.py F9b (drives
 ## F9b RESULT (2026-12-09)
 
 RUN 48217715159 (sha 0eb9d37), Windows node 24 log read (reports_dev/win-ledger-rows/48217715159-148009717075.log): BOTH F9b rows PASS. cmdrun_tests.py (Python oracle, line 938): status 0, stdout {print;} followed by CRLF, so the braces reach a native Python child intact through cmdrun.py on Windows. cmdrun_parity.mjs (both twins, line 1134): PASS, so cmdrun.mjs passes them too. The other three Windows logs were not read (their jobs are green). READING: cmdrun, both twins, is NOT dropping single-quoted braces for a native Python child; that the Windows awk (or the MSYS runtime that parses its own command line) dropped them in run 48210033890 is therefore the leading explanation, INFERRED and NOT shown: no MSYS-tool leg ran. The follow-up leg (same argument to printf or another Git usr/bin tool, and MSYS=noglob in the child env) is still not done and is the only thing that would show it. Consequence if the inference holds: a user ledger acceptance that passes braces to an MSYS tool on Windows can fail whatever cmdrun does; a docs note on that limit, not a cmdrun change, would be the remedy. No code change made. The row 6 swap decision still awaits the user.
+
+## DECISION STATUS (2026-12-09)
+
+The swap of weak-but-real row 6 in tests/fixtures/weak-but-real-acceptance.md to node -e 'process.exit(0);' was MY OWN decision (the awk form drops single-quoted braces; that awk drops them is inferred, the MSYS leg was not run). The user has NOT ratified it. It stays in force until the user answers; reverse it if the user says so.

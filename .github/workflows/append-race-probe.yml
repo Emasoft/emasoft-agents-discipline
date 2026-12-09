@@ -1,0 +1,38 @@
+name: append-race-probe
+
+# Measurement probe for TRDD-E8HHDEW0 (status-log append race, lost writes per OS). Not part of npm test.
+# Any failed child or error turns this job red, and so does a lost line in legs 3 and 4 (gate_check --log). Legs 1 and 2 (raw appends) only PRINT a lost line.
+# A red cell must be read in the job log: a LEG line with lost greater than 0 is the evidence, an ERROR line or a non-zero exit is a driver fault. Overlap of the writers is not measured.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: append race probe / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 20
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Run the append race driver
+        working-directory: skills/agents-discipline
+        run: ${{ runner.os == 'Windows' && 'python' || 'python3' }} tests/append_race_drive.py 5
